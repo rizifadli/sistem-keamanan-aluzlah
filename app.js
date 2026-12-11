@@ -12,8 +12,43 @@ const state={
   apiCache:new Map(),
   apiPending:new Map(),
   camera:null,
-  stream:null
+  stream:null,
+  clockTimer:null
 };
+
+function formatWibTime(now=new Date()){
+  const t=new Intl.DateTimeFormat('id-ID',{
+    timeZone:'Asia/Jakarta',
+    hour:'2-digit',
+    minute:'2-digit',
+    second:'2-digit',
+    hour12:false
+  }).format(now).replace(/\./g,':');
+  return `${t} WIB`;
+}
+
+function formatWibDate(now=new Date()){
+  return new Intl.DateTimeFormat('id-ID',{
+    timeZone:'Asia/Jakarta',
+    weekday:'short',
+    day:'numeric',
+    month:'short',
+    year:'numeric'
+  }).format(now);
+}
+
+function startWibClock(){
+  if(state.clockTimer){clearInterval(state.clockTimer);state.clockTimer=null;}
+  const update=()=>{
+    const now=new Date();
+    const t=formatWibTime(now);
+    const d=formatWibDate(now);
+    document.querySelectorAll('[data-wib-clock]').forEach(el=>{el.textContent=t;});
+    document.querySelectorAll('[data-wib-date]').forEach(el=>{el.textContent=d;});
+  };
+  update();
+  state.clockTimer=setInterval(update,1000);
+}
 
 const CACHE_TTL={
   'me':45000,
@@ -89,7 +124,8 @@ function applyTheme(){document.documentElement.dataset.theme=state.theme;localSt
 
 function loginView(){
   stopCamera();
-  $('#app').innerHTML=`<main class="login-stage"><section class="login-layout"><div class="login-editorial"><div class="login-kicker">SISTEM TERPADU PESANTREN</div><h1>MENJAGA AMANAH,<br><span>MENJAGA KETERTIBAN.</span></h1><div class="login-orbit" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="login-note"><div class="login-note-title">AL-UZLAH · KEAMANAN PESANTREN</div><p>Pengelolaan keamanan, perizinan, patroli, dan evaluasi dalam satu sistem yang terintegrasi.</p></div><div class="login-copyright">SISTEM INFORMASI INTERNAL · AL-UZLAH</div></div><section class="login-visual"><div class="login-visual-shade"></div><div class="login-visual-heading"><strong>AL-UZLAH</strong><span>KEAMANAN PESANTREN</span></div><form class="login" id="login" autocomplete="on"><div class="login-form-mark">AU</div><h2>Masuk ke akun Anda</h2><p class="muted">Gunakan username dan password yang telah diberikan administrator.</p><label class="field">Username<input name="username" autocomplete="username" placeholder="Masukkan username" required autofocus></label><label class="field">Password<input name="password" type="password" autocomplete="current-password" placeholder="Masukkan password" required></label><button class="btn" type="submit">Masuk ke Sistem <span aria-hidden="true">→</span></button><small id="login-error" role="alert" class="muted"></small><div class="login-secure"><span aria-hidden="true">●</span> Akses khusus pengguna terdaftar</div></form><div class="login-visual-footer"><span>LINGKUNGAN PONDOK PESANTREN</span><span>01 / 01</span></div></section></section></main>`;
+  $('#app').innerHTML=`<main class="login-stage"><section class="login-layout"><div class="login-editorial"><div class="login-kicker">SISTEM TERPADU PESANTREN</div><h1>MENJAGA AMANAH,<br><span>MENJAGA KETERTIBAN.</span></h1><div class="login-orbit" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="login-note"><div class="login-note-title">AL-UZLAH · KEAMANAN PESANTREN · <span data-wib-clock>${formatWibTime()}</span></div><p>Pengelolaan keamanan, perizinan, patroli, dan evaluasi dalam satu sistem yang terintegrasi.</p></div><div class="login-copyright">SISTEM INFORMASI INTERNAL · AL-UZLAH</div></div><section class="login-visual"><div class="login-visual-shade"></div><div class="login-visual-heading"><strong>AL-UZLAH</strong><span>KEAMANAN PESANTREN</span></div><form class="login" id="login" autocomplete="on"><div class="login-form-mark">AU</div><h2>Masuk ke akun Anda</h2><p class="muted">Gunakan username dan password yang telah diberikan administrator.</p><label class="field">Username<input name="username" autocomplete="username" placeholder="Masukkan username" required autofocus></label><label class="field">Password<input name="password" type="password" autocomplete="current-password" placeholder="Masukkan password" required></label><button class="btn" type="submit">Masuk ke Sistem <span aria-hidden="true">→</span></button><small id="login-error" role="alert" class="muted"></small><div class="login-secure"><span aria-hidden="true">●</span> Akses khusus pengguna terdaftar · <span data-wib-clock>${formatWibTime()}</span></div></form><div class="login-visual-footer"><span>LINGKUNGAN PONDOK PESANTREN</span><span data-wib-clock>${formatWibTime()}</span></div></section></section></main>`;
+  startWibClock();
   $('#login').onsubmit=async e=>{
     e.preventDefault();
     const form=e.currentTarget,b=$('button[type="submit"]',form),error=$('#login-error');
@@ -133,21 +169,99 @@ function prefetchData(){
   if(mods.includes('pemberitahuan')) api('pemberitahuan.list').then(d=>writeStore('pemberitahuan',d)).catch(()=>{});
 }
 
+function openFeaturePopup(){
+  const existing=$('#feature-popup-back');
+  if(existing){existing.remove();return;}
+  const back=document.createElement('div');
+  back.className='modal-back popup-back';
+  back.id='feature-popup-back';
+  const items=nav.filter(n=>allowed(n[0])).map(n=>`
+    <button type="button" class="feature-popup-item ${state.module===n[0]?'active':''}" data-popup-nav="${n[0]}">
+      <span class="feature-popup-icon">${n[1]}</span>
+      <span class="feature-popup-label">${esc(n[2])}</span>
+      <span class="feature-popup-arrow" aria-hidden="true">›</span>
+    </button>
+  `).join('');
+  back.innerHTML=`
+    <section class="modal feature-popup" role="dialog" aria-modal="true" aria-label="Menu Fitur">
+      <div class="modal-head">
+        <div>
+          <span class="feature-popup-kicker">NAVIGASI CEPAT · <span data-wib-clock>${formatWibTime()}</span></span>
+          <h2>Menu Fitur & Modul</h2>
+        </div>
+        <button type="button" class="btn ghost" id="close-feature-popup">Tutup</button>
+      </div>
+      <div class="feature-popup-grid">${items}</div>
+      <div class="feature-popup-foot">
+        <div class="feature-popup-user">
+          <b>${esc(state.user?.nama||'Pengguna')}</b>
+          <small class="muted">${esc(roleLabels[state.user?.role]||state.user?.role)}</small>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn secondary" id="popup-theme">Tema: ${state.theme==='light'?'Terang':'Gelap'}</button>
+          <button type="button" class="btn danger" id="popup-logout">Keluar</button>
+        </div>
+      </div>
+    </section>
+  `;
+  document.body.append(back);
+  const close=()=>back.remove();
+  $('#close-feature-popup',back).onclick=close;
+  back.addEventListener('click',e=>{if(e.target===back)close();});
+  back.querySelectorAll('[data-popup-nav]').forEach(b=>{
+    b.onclick=()=>{
+      const target=b.dataset.popupNav;
+      close();
+      if(state.module===target)return;
+      state.module=target;
+      render();
+    };
+  });
+  $('#popup-theme',back).onclick=()=>{
+    state.theme=state.theme==='light'?'dark':'light';
+    applyTheme();
+    $('#popup-theme',back).textContent=`Tema: ${state.theme==='light'?'Terang':'Gelap'}`;
+  };
+  $('#popup-logout',back).onclick=async()=>{
+    const tok=state.token;
+    close();
+    logoutLocal();
+    if(tok)fetch('/api/proxy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'logout',token:tok})}).catch(()=>{});
+  };
+}
+
 function render(){
   stopCamera();
   if(!allowed(state.module))state.module=(roleModules[state.user?.role]||['dashboard'])[0];
   applyTheme();
-  $('#app').innerHTML=`<div class="shell"><aside class="sidebar" id="sidebar"><div class="brand">AL-UZLAH<small>KEAMANAN PESANTREN</small></div><div class="nav">${nav.filter(n=>allowed(n[0])).map(n=>`<button data-nav="${n[0]}" class="${state.module===n[0]?'active':''}">${n[1]} &nbsp; ${n[2]}</button>`).join('')}</div><div class="side-bottom"><small>${esc(state.user?.nama)}<br><span style="color:#a7c4c9">${esc(roleLabels[state.user?.role]||state.user?.role)}</span></small><button class="btn ghost" id="theme">Ubah tema</button><button class="btn ghost" id="logout">Keluar</button></div></aside><main class="main"><header class="topbar"><div class="top-actions"><button class="btn ghost mobile-menu" id="menu">☰</button><strong>${nav.find(n=>n[0]===state.module)?.[2]||'Dashboard'}</strong></div><span class="who muted">${esc(state.user?.nama)}</span></header><section class="content" id="view"></section></main></div>`;
-  document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>{
-    if(state.module===b.dataset.nav){$('#sidebar')?.classList.remove('open');return;}
-    state.module=b.dataset.nav;
-    render();
-  });
+  const currentTitle=nav.find(n=>n[0]===state.module)?.[2]||'Dashboard';
+  $('#app').innerHTML=`
+    <div class="shell no-sidebar">
+      <main class="main">
+        <header class="topbar">
+          <div class="top-actions">
+            <button type="button" class="btn feature-trigger" id="menu" aria-label="Buka Menu Fitur">
+              <span class="feature-trigger-mark">AU</span>
+              <span>Menu Fitur</span>
+            </button>
+            <strong>${esc(currentTitle)}</strong>
+          </div>
+          <div class="top-right">
+            <span class="wib-badge"><span data-wib-date>${formatWibDate()}</span> · <b data-wib-clock>${formatWibTime()}</b></span>
+            <span class="who muted">${esc(state.user?.nama)}</span>
+            <button type="button" class="btn ghost top-icon-btn" id="theme" title="Ubah Tema">◐</button>
+            <button type="button" class="btn ghost top-icon-btn" id="logout" title="Keluar">⎋</button>
+          </div>
+        </header>
+        <section class="content" id="view"></section>
+      </main>
+    </div>`;
+  $('#menu').onclick=openFeaturePopup;
   $('#theme').onclick=()=>{state.theme=state.theme==='light'?'dark':'light';applyTheme();};
   $('#logout').onclick=async()=>{const tok=state.token;logoutLocal();if(tok)fetch('/api/proxy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'logout',token:tok})}).catch(()=>{});};
-  $('#menu').onclick=()=>$('#sidebar').classList.toggle('open');
+  startWibClock();
   loadModule();
-  setTimeout(prefetchData,120);
+  prefetchData();
 }
 
 function renderDashboardHtml(view,d){
@@ -372,13 +486,14 @@ function stopCamera(){
   }
 }
 
-// Modal Absensi Petugas Patroli — disamakan dengan absensi_pengurus_aluzlah (kamera selfie live + fallback unggah + Hadir/Izin/Sakit + keterangan opsional)
+// Modal Absensi Petugas Patroli — khusus kamera selfie langsung (tanpa galeri) dengan area besar ~90% layar HP
 function openSelfieForm(jadwalId,tanggalJadwal,status,reload){
   stopCamera();
   const label=status==='IZIN'?'Izin':status==='SAKIT'?'Sakit':'Hadir';
-  const back=document.createElement('div');back.className='modal-back';
-  back.innerHTML=`<form class="modal" id="selfie-form"><div class="modal-head"><h2>Absensi Patroli — ${label}</h2><button type="button" class="btn ghost" id="close">Tutup</button></div><p class="muted" style="margin-top:0">Ambil foto selfie sebagai bukti ${label.toLowerCase()} patroli (wajib). Tanggal sesi: <b>${esc(tanggalJadwal)}</b>.</p><div class="field">Foto Selfie *<video id="patrol-video" autoplay playsinline muted style="width:100%;max-height:320px;object-fit:cover;background:#102b35;border-radius:12px"></video><canvas id="patrol-canvas" style="display:none"></canvas><img id="selfie-preview" style="display:none;width:100%;max-height:320px;object-fit:contain;background:#102b35;border-radius:12px" alt="Pratinjau selfie"><div class="actions" style="margin-top:8px"><button type="button" class="btn secondary" id="btn-start-cam">Aktifkan Kamera</button><button type="button" class="btn" id="btn-snap" disabled>Ambil Selfie</button><button type="button" class="btn secondary" id="btn-retake" style="display:none">Ambil Ulang</button></div><small class="muted" style="margin-top:6px">Atau pilih foto dari perangkat jika kamera browser tidak tersedia:</small><input type="file" name="foto" accept="image/*" capture="user"></div><label class="field" style="margin-top:12px">Keterangan (opsional)<textarea name="catatan" rows="3" maxlength="500" placeholder="Tuliskan keterangan atau kondisi area patroli jika diperlukan"></textarea></label><div class="toolbar"><span class="muted" id="cam-status">Menyiapkan kamera...</span><button class="btn" id="btn-submit-patrol" disabled>Kirim Absensi ${label}</button></div></form>`;
+  const back=document.createElement('div');back.className='modal-back selfie-modal-back';
+  back.innerHTML=`<form class="modal selfie-modal" id="selfie-form"><div class="modal-head"><h2>Absensi Patroli — ${label}</h2><button type="button" class="btn ghost" id="close">Tutup</button></div><p class="muted" style="margin-top:0">Ambil foto selfie langsung dari kamera sebagai bukti ${label.toLowerCase()} patroli (wajib). Sesi: <b>${esc(tanggalJadwal)}</b> · <span data-wib-clock>${formatWibTime()}</span>.</p><div class="field selfie-capture-box"><div class="selfie-frame-wrap"><video id="patrol-video" class="selfie-frame" autoplay playsinline muted></video><canvas id="patrol-canvas" style="display:none"></canvas><img id="selfie-preview" class="selfie-frame" style="display:none" alt="Pratinjau selfie"></div><div class="actions selfie-actions"><button type="button" class="btn secondary" id="btn-start-cam">Aktifkan Kamera</button><button type="button" class="btn" id="btn-snap" disabled>Ambil Selfie</button><button type="button" class="btn secondary" id="btn-retake" style="display:none">Ambil Ulang</button></div></div><label class="field" style="margin-top:12px">Keterangan (opsional)<textarea name="catatan" rows="2" maxlength="500" placeholder="Tuliskan keterangan atau kondisi area patroli jika diperlukan"></textarea></label><div class="toolbar"><span class="muted" id="cam-status">Menyiapkan kamera...</span><button class="btn" id="btn-submit-patrol" disabled>Kirim Absensi ${label}</button></div></form>`;
   document.body.append(back);
+  startWibClock();
   state.camera={photo:null};
 
   const close=()=>{stopCamera();state.camera=null;back.remove();};
@@ -387,21 +502,22 @@ function openSelfieForm(jadwalId,tanggalJadwal,status,reload){
 
   const video=$('#patrol-video',back),canvas=$('#patrol-canvas',back),preview=$('#selfie-preview',back);
   const btnStart=$('#btn-start-cam',back),btnSnap=$('#btn-snap',back),btnRetake=$('#btn-retake',back),btnSubmit=$('#btn-submit-patrol',back);
-  const camStatus=$('#cam-status',back),fileInput=$('input[name=foto]',back);
+  const camStatus=$('#cam-status',back);
 
   const startCam=async()=>{
     try{
       if(!navigator.mediaDevices?.getUserMedia) throw new Error('Kamera langsung tidak tersedia.');
-      const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:960},height:{ideal:720}},audio:false});
+      const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'},width:{ideal:1080},height:{ideal:1440}},audio:false});
       if(!document.body.contains(back)){stream.getTracks().forEach(t=>t.stop());return;}
       state.stream=stream;
       video.srcObject=stream;
       await video.play().catch(()=>{});
       btnSnap.disabled=false;
       btnStart.disabled=true;
-      camStatus.textContent='Kamera aktif. Silakan ambil selfie.';
+      camStatus.textContent='Kamera aktif. Arahkan wajah lalu tekan Ambil Selfie.';
     }catch(err){
-      camStatus.textContent='Gunakan tombol pilih file di atas untuk mengunggah selfie.';
+      btnStart.disabled=false;
+      camStatus.textContent='Kamera tidak dapat diakses. Pastikan izin kamera diizinkan di browser.';
     }
   };
   btnStart.onclick=startCam;
@@ -420,21 +536,6 @@ function openSelfieForm(jadwalId,tanggalJadwal,status,reload){
     state.camera.photo=null;preview.style.display='none';video.style.display='block';
     btnSnap.style.display='inline-flex';btnRetake.style.display='none';btnSubmit.disabled=true;
     if(!state.stream) startCam();
-  };
-  fileInput.onchange=()=>{
-    const f=fileInput.files[0];if(!f)return;
-    const url=URL.createObjectURL(f),img=new Image();
-    img.onload=()=>{
-      const scale=Math.min(1,1280/Math.max(img.width,img.height));
-      canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);
-      canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
-      URL.revokeObjectURL(url);
-      state.camera.photo=canvas.toDataURL('image/jpeg',0.78);
-      preview.src=state.camera.photo;preview.style.display='block';video.style.display='none';
-      btnSnap.style.display='none';btnRetake.style.display='inline-flex';btnSubmit.disabled=false;
-      camStatus.textContent='Foto siap dikirim.';
-    };
-    img.src=url;
   };
 
   $('#selfie-form',back).onsubmit=async e=>{
