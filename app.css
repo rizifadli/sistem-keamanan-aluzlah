@@ -65,3 +65,15 @@ input,select,textarea{background:var(--panel);color:inherit;border:1px solid var
 .login-form-mark{width:36px;height:36px}
 .login h2{font-size:19px}
 @media(max-width:520px){.login-visual{padding:32px 18px}.login{width:min(360px,100%);padding:22px 19px;background:rgba(255,255,255,.80)}}
+
+
+/* v6.4: bukti perizinan dirender sebagai HTML di halaman, bukan PDF di iframe
+   (menghindari pesan browser "This content is blocked"). */
+.permission-document-preview{background:#fff;color:#172b2b;border:1px solid #dce7e5;border-radius:14px;padding:clamp(18px,3vw,38px);max-height:68vh;overflow:auto;line-height:1.55}
+.permission-document-preview h1{font-size:22px;color:#123b3b;margin:0 0 4px}
+.permission-document-preview h2{font-size:18px}
+.permission-document-preview table{width:100%;border-collapse:collapse;margin-top:18px}
+.permission-document-preview td{padding:10px;border:1px solid #dce7e5;vertical-align:top}
+.permission-document-preview tr:nth-child(even){background:#f1f6f5}
+.permission-document-preview p{margin:10px 0}
+@media print{.modal-back,.modal-head,.toolbar{display:none!important}.permission-document-preview{max-height:none;overflow:visible;border:0}}
