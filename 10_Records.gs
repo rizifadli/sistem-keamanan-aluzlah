@@ -24,31 +24,25 @@ function saveRecord_(u,p,module){
   if(module==='santri' && data.NIS && rows_('Santri').some(x=>x.NIS===data.NIS && x.SantriID!==id))throw new Error('NIS sudah terdaftar.');
   if(module==='santri' && data.Status && ['AKTIF','NONAKTIF','CUTI','LULUS','KELUAR'].indexOf(String(data.Status).toUpperCase())<0)throw new Error('Status santri tidak valid. Pilih AKTIF, NONAKTIF, CUTI, LULUS, atau KELUAR.');
   if(module==='santri' && data.JenisKelamin && ['LAKI-LAKI','PEREMPUAN'].indexOf(String(data.JenisKelamin).toUpperCase())<0)throw new Error('Jenis kelamin tidak valid. Pilih LAKI-LAKI atau PEREMPUAN.');
-  if(module==='izin' && data.Status && ['DIAJUKAN','DISETUJUI','DITOLAK','SELESAI'].indexOf(data.Status)<0)throw new Error('Status izin tidak valid.');
+  if(module==='izin' && data.Status && ['AKTIF','NONAKTIF','CUTI','LULUS','KELUAR'].indexOf(String(data.Status).toUpperCase())<0)throw new Error('Status perizinan tidak valid. Pilih AKTIF, NONAKTIF, CUTI, LULUS, atau KELUAR.');
   if(isUpdate){
     const exists=getById_(m.table,m.key,id);if(!exists)throw new Error('Data tidak ditemukan.');
     data.UpdatedAt=iso_();updateById_(m.table,m.key,id,data);
-    let surat=null,suratError='';
-    if(module==='izin'){
-      try{surat=generateIzinLetter_(u,getById_(m.table,m.key,id),id);}
-      catch(err){suratError=String(err.message||err);}
-    }
+    let invoice=null,invoiceError='';
+    if(module==='izin'){try{invoice=generateIzinInvoice_(u,getById_(m.table,m.key,id),id);}catch(err){invoiceError=String(err.message||err);}}
     audit_(u,'UPDATE',m.table,id,'Memperbarui data '+module);
-    return {id,updated:true,surat:surat,suratError:suratError};
+    return {id,updated:true,invoice:invoice,invoiceError:invoiceError};
   }
   const newId=id_(m.key.replace('ID',''));
   data[m.key]=newId;data.CreatedAt=iso_();if(headers_(m.table).indexOf('UpdatedAt')>=0)data.UpdatedAt=iso_();
-  if(module==='izin' && !data.Status)data.Status='DIAJUKAN';
+  if(module==='izin' && !data.Status)data.Status='AKTIF';
   if(module==='pelanggaran' && !data.Status)data.Status='DITINDAKLANJUTI';
   if(module==='patroli' && !data.Status)data.Status='SELESAI';
   append_(m.table,data);
-  let surat=null, suratError='';
-  if(module==='izin'){
-    try{surat=generateIzinLetter_(u,data,newId);}
-    catch(err){suratError=String(err.message||err);}
-  }
+  let invoice=null, invoiceError='';
+  if(module==='izin'){try{invoice=generateIzinInvoice_(u,data,newId);}catch(err){invoiceError=String(err.message||err);}}
   audit_(u,'CREATE',m.table,newId,'Menambahkan data '+module);
-  return {id:newId,created:true,surat:surat,suratError:suratError};
+  return {id:newId,created:true,invoice:invoice,invoiceError:invoiceError};
 }
 function removeRecord_(u,p,module){
   const m=MODULES_[module];if(!m)throw new Error('Modul tidak dikenal.');
@@ -63,7 +57,7 @@ function dashboard_(u){
   const santri=rows_('Santri'), izin=rows_('Perizinan'), pel=rows_('Pelanggaran'), patrol=rows_('JadwalPatroli');
   return {
     totalSantri:santri.filter(x=>x.Status==='AKTIF').length,
-    izinAktif:izin.filter(x=>['DIAJUKAN','DISETUJUI'].includes(x.Status)).length,
+    izinAktif:izin.filter(x=>x.Status==='AKTIF').length,
     pelanggaranBulanIni:pel.filter(x=>String(x.Tanggal).slice(0,7)===iso_().slice(0,7)).length,
     patroliHariIni:patrol.filter(x=>String(x.Tanggal).slice(0,10)===iso_().slice(0,10)).length,
     recentIzin:izin.slice(-5).reverse(),recentPelanggaran:pel.slice(-5).reverse()

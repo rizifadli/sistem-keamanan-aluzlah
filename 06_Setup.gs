@@ -26,6 +26,7 @@ function setupDatabase(){
 function migrateOperationsSchema_(){
   const sh=sheet_('Santri'), hs=sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0].map(String);
   if(hs.indexOf('Alamat')<0){sh.getRange(1,sh.getLastColumn()+1).setValue('Alamat');}
+  const patrolSheet=sheet_('JadwalPatroli');const patrolHeaders=patrolSheet.getRange(1,1,1,patrolSheet.getLastColumn()).getValues()[0].map(String);if(patrolHeaders.indexOf('NamaJadwal')<0)patrolSheet.getRange(1,patrolSheet.getLastColumn()+1).setValue('NamaJadwal');
   const srows=rows_('Santri');
   srows.forEach(r=>{if(!r.Alamat && r.Catatan)updateById_('Santri','SantriID',r.SantriID,{Alamat:r.Catatan});});
   return true;
