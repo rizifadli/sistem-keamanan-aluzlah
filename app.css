@@ -99,3 +99,23 @@ input,select,textarea{background:var(--panel);color:inherit;border:1px solid var
 .bar-chart-label{font-size:10px;color:var(--muted);white-space:nowrap;padding-bottom:8px}
 .izin-history-month{margin-top:18px}.izin-history-month h3{display:flex;justify-content:space-between;align-items:center;font-size:14px;margin:0 0 9px}.izin-history-month h3 span{font-size:11px;color:var(--muted);font-weight:500}
 @media(max-width:900px){.stats-chart-grid{grid-template-columns:1fr}.bar-chart{height:210px}}
+
+/* Filter periode pada kartu persentase dan grafik dashboard */
+.dashboard-filter-row{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+.dashboard-filter{display:flex;flex-direction:column;gap:5px;min-width:105px;color:var(--muted);font-size:10px;font-weight:700}
+.dashboard-filter select{max-width:100%;min-width:0;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text);font:inherit;font-size:12px}
+.chart-year-filter{min-width:95px;flex:0 0 auto}
+.stats-chart-card .dashboard-section-title{align-items:flex-end}
+@media(max-width:520px){.dashboard-filter-row{gap:7px}.dashboard-filter{flex:1;min-width:90px}.stats-chart-card .dashboard-section-title{align-items:flex-start;flex-direction:column}}
+
+/* Dashboard: filter persentase dikelompokkan dalam tab terpisah */
+.percentage-tabs-card{margin-top:20px;padding:0;overflow:hidden}
+.percentage-tabs{display:flex;gap:0;border-bottom:1px solid var(--line);background:var(--soft)}
+.percentage-tab{flex:1;padding:15px 18px;border:0;border-bottom:3px solid transparent;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:800;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.percentage-tab:hover{color:var(--text);background:rgba(8,127,115,.06)}
+.percentage-tab.active{color:var(--brand);border-bottom-color:var(--brand);background:var(--panel)}
+.percentage-tab-panel{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:22px}
+.percentage-panel-heading{display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+.percentage-panel-value{font-size:clamp(30px,4vw,42px);line-height:1.1;color:var(--brand);font-weight:900}
+.percentage-tab-panel .dashboard-filter-row{margin-top:0}
+@media(max-width:520px){.percentage-tab{padding:13px 9px;font-size:11px}.percentage-tab-panel{align-items:flex-start;flex-direction:column;padding:18px}.percentage-tab-panel .dashboard-filter-row{width:100%}.percentage-tab-panel .dashboard-filter{flex:1}}

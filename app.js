@@ -158,13 +158,52 @@ function render(){
 
 function renderDashboardHtml(view,d){
   const stats=d.monthlyStats||[];
-  const chart=(title,key,label)=>{
-    const max=Math.max(1,...stats.map(x=>Number(x[key]||0)));
-    return `<section class="card stats-chart-card"><div class="dashboard-section-title"><div><h2>${title}</h2><p class="muted">Persentase per bulan dibanding jumlah santri aktif.</p></div></div><div class="bar-chart" role="img" aria-label="${title}">${stats.map(x=>{const value=Number(x[key]||0);const h=Math.max(value>0?3:0,(value/max)*100);return `<div class="bar-chart-item"><div class="bar-chart-value">${value.toLocaleString('id-ID')}%</div><div class="bar-chart-track"><div class="bar-chart-fill ${label}" style="height:${h}%" title="${esc(x.bulan)}: ${value}%"></div></div><div class="bar-chart-label">${esc(String(x.bulan||'').slice(2))}</div></div>`;}).join('')}</div></section>`;
+  const monthNames=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  const now=new Date(), currentYear=now.getFullYear(), currentMonth=String(now.getMonth()+1).padStart(2,'0');
+  const years=[...new Set(stats.map(x=>String(x.bulan||'').slice(0,4)).filter(x=>/^\d{4}$/.test(x)))].sort((a,b)=>Number(b)-Number(a));
+  if(!years.includes(String(currentYear)))years.unshift(String(currentYear));
+  const yearOptions=years.map(y=>`<option value="${y}" ${Number(y)===currentYear?'selected':''}>${y}</option>`).join('');
+  const monthOptions=monthNames.map((m,i)=>`<option value="${String(i+1).padStart(2,'0')}" ${String(i+1).padStart(2,'0')===currentMonth?'selected':''}>${m}</option>`).join('');
+  const chart=(title,key,label,items,withYearFilter=false)=>{
+    const max=Math.max(1,...items.map(x=>Number(x[key]||0)));
+    return `<section class="card stats-chart-card"><div class="dashboard-section-title"><div><h2>${title}</h2><p class="muted">Persentase per bulan dibanding jumlah santri aktif.</p></div>${withYearFilter?`<label class="dashboard-filter chart-year-filter">Tahun<select id="izin-chart-year">${yearOptions}</select></label>`:''}</div><div class="bar-chart" role="img" aria-label="${title}" id="${label}-bar-chart">${items.map(x=>{const value=Number(x[key]||0);const h=Math.max(value>0?3:0,(value/max)*100);return `<div class="bar-chart-item"><div class="bar-chart-value">${value.toLocaleString('id-ID')}%</div><div class="bar-chart-track"><div class="bar-chart-fill ${label}" style="height:${h}%" title="${esc(x.bulan)}: ${value}%"></div></div><div class="bar-chart-label">${esc(String(x.bulan||'').slice(2))}</div></div>`;}).join('')||'<div class="empty">Belum ada data pada tahun ini.</div>'}</div></section>`;
   };
-  view.innerHTML=`<section class="welcome-banner"><div><span class="welcome-kicker">SISTEM MANAJEMEN KEAMANAN</span><h1>Selamat datang, ${esc(state.user?.nama||'Pengguna')}</h1><p>Pantau aktivitas keamanan dan kelola kegiatan pesantren dari satu tempat.</p></div><div class="welcome-mark">AL<br><small>UZLAH</small></div></section><div class="dashboard-section-title"><div><h2>Ringkasan Operasional</h2><p class="muted">Data terkini dari sistem keamanan.</p></div><span class="pill">${esc(roleLabels[state.user?.role]||state.user?.role)}</span></div><div class="grid">${[['Santri Aktif',d.totalSantri],['Perizinan Aktif',d.izinAktif],['Pelanggaran Bulan Ini',d.pelanggaranBulanIni],['Patroli Hari Ini',d.patroliHariIni],['Persentase Perizinan',`${Number(d.izinPersen||0).toLocaleString('id-ID')}%`],['Persentase Pelanggaran',`${Number(d.pelanggaranPersen||0).toLocaleString('id-ID')}%`]].map((x,i)=>`<div class="card metric-card metric-${i%4}"><div class="metric-label">${x[0]}</div><div class="metric">${x[1]}</div><span class="metric-foot">${i>=4?'Rasio terhadap santri aktif':'Data terintegrasi'}</span></div>`).join('')}</div><div class="stats-chart-grid">${chart('Statistik Perizinan','izinPersen','izin')}${chart('Statistik Pelanggaran','pelanggaranPersen','pelanggaran')}</div>`;
+  const currentYearStats=stats.filter(x=>String(x.bulan||'').startsWith(String(currentYear)+'-'));
+  const last12Stats=stats.slice(-12);
+  view.innerHTML=`<section class="welcome-banner"><div><span class="welcome-kicker">SISTEM MANAJEMEN KEAMANAN</span><h1>Selamat datang, ${esc(state.user?.nama||'Pengguna')}</h1><p>Pantau aktivitas keamanan dan kelola kegiatan pesantren dari satu tempat.</p></div><div class="welcome-mark">AL<br><small>UZLAH</small></div></section><div class="dashboard-section-title"><div><h2>Ringkasan Operasional</h2><p class="muted">Data terkini dari sistem keamanan.</p></div><span class="pill">${esc(roleLabels[state.user?.role]||state.user?.role)}</span></div><div class="grid">${[['Santri Aktif',d.totalSantri],['Perizinan Aktif',d.izinAktif],['Pelanggaran Bulan Ini',d.pelanggaranBulanIni],['Patroli Hari Ini',d.patroliHariIni]].map((x,i)=>`<div class="card metric-card metric-${i}"><div class="metric-label">${x[0]}</div><div class="metric">${x[1]}</div><span class="metric-foot">Data terintegrasi</span></div>`).join('')}</div><section class="card percentage-tabs-card"><div class="percentage-tabs" role="tablist" aria-label="Persentase keamanan"><button type="button" class="percentage-tab active" id="tab-izin" role="tab" aria-selected="true" aria-controls="percentage-tab-panel" data-percentage-tab="izin">Persentase Perizinan</button><button type="button" class="percentage-tab" id="tab-pelanggaran" role="tab" aria-selected="false" aria-controls="percentage-tab-panel" data-percentage-tab="pelanggaran">Persentase Pelanggaran</button></div><div id="percentage-tab-panel" class="percentage-tab-panel" role="tabpanel"><div class="percentage-panel-heading"><div class="metric-label" id="percentage-panel-title">Persentase Perizinan</div><div class="metric percentage-panel-value" id="percentage-panel-value">0%</div><span class="metric-foot">Rasio terhadap jumlah santri aktif pada periode terpilih</span></div><div class="dashboard-filter-row"><label class="dashboard-filter">Bulan<select id="percentage-month">${monthOptions}</select></label><label class="dashboard-filter">Tahun<select id="percentage-year">${yearOptions}</select></label></div></div></section><div class="stats-chart-grid">${chart('Statistik Perizinan','izinPersen','izin',currentYearStats,true)}${chart('Statistik Pelanggaran','pelanggaranPersen','pelanggaran',last12Stats,false)}</div>`;
+  const percentagePeriods={
+    izin:{month:currentMonth,year:String(currentYear)},
+    pelanggaran:{month:currentMonth,year:String(currentYear)}
+  };
+  let activePercentageTab='izin';
+  const updatePercentagePanel=()=>{
+    const config=activePercentageTab==='izin'?{title:'Persentase Perizinan',key:'izinPersen'}:{title:'Persentase Pelanggaran',key:'pelanggaranPersen'};
+    const period=percentagePeriods[activePercentageTab];
+    const monthSelect=$('#percentage-month'),yearSelect=$('#percentage-year');
+    if(monthSelect)monthSelect.value=period.month;
+    if(yearSelect)yearSelect.value=period.year;
+    const row=stats.find(x=>String(x.bulan||'')===`${period.year}-${period.month}`);
+    const value=Number(row?.[config.key]||0);
+    $('#percentage-panel-title').textContent=config.title;
+    $('#percentage-panel-value').textContent=`${value.toLocaleString('id-ID')}%`;
+    document.querySelectorAll('[data-percentage-tab]').forEach(btn=>{
+      const selected=btn.dataset.percentageTab===activePercentageTab;
+      btn.classList.toggle('active',selected);btn.setAttribute('aria-selected',String(selected));
+    });
+  };
+  document.querySelectorAll('[data-percentage-tab]').forEach(btn=>btn.addEventListener('click',()=>{
+    activePercentageTab=btn.dataset.percentageTab;updatePercentagePanel();
+  }));
+  $('#percentage-month')?.addEventListener('change',e=>{percentagePeriods[activePercentageTab].month=e.target.value;updatePercentagePanel();});
+  $('#percentage-year')?.addEventListener('change',e=>{percentagePeriods[activePercentageTab].year=e.target.value;updatePercentagePanel();});
+  updatePercentagePanel();
+  $('#izin-chart-year')?.addEventListener('change',e=>{
+    const selected=stats.filter(x=>String(x.bulan||'').startsWith(e.target.value+'-'));
+    const max=Math.max(1,...selected.map(x=>Number(x.izinPersen||0)));
+    const target=$('#izin-bar-chart');if(!target)return;
+    target.innerHTML=selected.map(x=>{const value=Number(x.izinPersen||0),h=Math.max(value>0?3:0,(value/max)*100);return `<div class="bar-chart-item"><div class="bar-chart-value">${value.toLocaleString('id-ID')}%</div><div class="bar-chart-track"><div class="bar-chart-fill izin" style="height:${h}%" title="${esc(x.bulan)}: ${value}%"></div></div><div class="bar-chart-label">${esc(String(x.bulan||'').slice(2))}</div></div>`;}).join('')||'<div class="empty">Belum ada data pada tahun ini.</div>';
+  });
 }
-
 function renderRecordsHtml(view,m,mod,d){
   const santri=mod==='santri';
   const all=d.items||[];

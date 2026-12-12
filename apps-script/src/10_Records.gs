@@ -62,12 +62,17 @@ function dashboard_(u){
   }).length;
   const activeCount=santri.filter(x=>String(x.Status||'AKTIF').toUpperCase()==='AKTIF').length;
   const nowKey=iso_().slice(0,7), monthly=[];
-  for(let back=11;back>=0;back--){
-    const dt=new Date(now_().getFullYear(),now_().getMonth()-back,1);
-    const key=Utilities.formatDate(dt,APP_TZ_(),'yyyy-MM');
+  // Ambil seluruh rentang bulan yang memiliki data agar filter tahun dapat menampilkan riwayat lengkap.
+  const dateKeys=izin.map(x=>String(x.TanggalMulai||'').slice(0,7)).concat(pel.map(x=>String(x.Tanggal||'').slice(0,7))).filter(x=>/^\d{4}-\d{2}$/.test(x));
+  const firstKey=dateKeys.length?dateKeys.sort()[0]:nowKey;
+  let cursor=new Date(Number(firstKey.slice(0,4)),Number(firstKey.slice(5,7))-1,1);
+  const end=new Date(Number(nowKey.slice(0,4)),Number(nowKey.slice(5,7))-1,1);
+  while(cursor<=end){
+    const key=Utilities.formatDate(cursor,APP_TZ_(),'yyyy-MM');
     const izinCount=izin.filter(x=>String(x.TanggalMulai||'').slice(0,7)===key).length;
     const pelCount=pel.filter(x=>String(x.Tanggal||'').slice(0,7)===key).length;
     monthly.push({bulan:key,izin:izinCount,pelanggaran:pelCount,izinPersen:activeCount?Math.round(izinCount/activeCount*1000)/10:0,pelanggaranPersen:activeCount?Math.round(pelCount/activeCount*1000)/10:0});
+    cursor.setMonth(cursor.getMonth()+1);
   }
   const izinNow=monthly[monthly.length-1], pelNow=monthly[monthly.length-1];
   return {
