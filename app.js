@@ -22,11 +22,12 @@ const CACHE_TTL={
   'patrol.list':20000,
   'patrol.today':15000,
   'patrol.dashboard':15000,
+  'santri.violationCounts':30000,
   'pemberitahuan.list':30000,
   'evaluasi.list':30000,
   'users.list':30000
 };
-const READ_ONLY_ACTIONS=new Set([...Object.keys(CACHE_TTL),'health','izin.invoice','patrol.users','audit.list']);
+const READ_ONLY_ACTIONS=new Set([...Object.keys(CACHE_TTL),'health','izin.invoice','patrol.users','audit.list','patrol.photo','santri.violationCounts','santri.violationList']);
 
 const modules={
  santri:{title:'Data Santri',fields:[['NIS','Nomor Induk'],['Nama','Nama Santri',true],['Kelas','Kelas',true],['Asrama','Asrama'],['Kamar','Kamar'],['JenisKelamin','Jenis Kelamin',true,'select',['LAKI-LAKI','PEREMPUAN']],['Status','Status',true,'select',['AKTIF','NONAKTIF','CUTI','LULUS','KELUAR']],['KontakWali','Kontak Wali'],['Alamat','Alamat','textarea']]},
@@ -151,16 +152,42 @@ function render(){
 }
 
 function renderDashboardHtml(view,d){
-  view.innerHTML=`<section class="welcome-banner"><div><span class="welcome-kicker">SISTEM MANAJEMEN KEAMANAN</span><h1>Selamat datang, ${esc(state.user?.nama||'Pengguna')}</h1><p>Pantau aktivitas keamanan dan kelola kegiatan pesantren dari satu tempat.</p></div><div class="welcome-mark">AL<br><small>UZLAH</small></div></section><div class="dashboard-section-title"><div><h2>Ringkasan Operasional</h2><p class="muted">Data terkini dari sistem keamanan.</p></div><span class="pill">${esc(roleLabels[state.user?.role]||state.user?.role)}</span></div><div class="grid">${[['Santri Aktif',d.totalSantri],['Perizinan Aktif',d.izinAktif],['Pelanggaran Bulan Ini',d.pelanggaranBulanIni],['Patroli Hari Ini',d.patroliHariIni]].map((x,i)=>`<div class="card metric-card metric-${i}"><div class="metric-label">${x[0]}</div><div class="metric">${x[1]}</div><span class="metric-foot">Data terintegrasi</span></div>`).join('')}</div><section class="quick-section"><div class="dashboard-section-title"><div><h2>Akses Cepat</h2><p class="muted">Buka modul sesuai hak akses akun.</p></div></div><div class="quick-grid">${nav.filter(n=>allowed(n[0])&&!['dashboard','users'].includes(n[0])).map(n=>`<button class="quick-link" data-quick-nav="${n[0]}"><span>${n[1]}</span><b>${n[2]}</b><i>›</i></button>`).join('')}</div></section>`;
+  view.innerHTML=`<section class="welcome-banner"><div><span class="welcome-kicker">SISTEM MANAJEMEN KEAMANAN</span><h1>Selamat datang, ${esc(state.user?.nama||'Pengguna')}</h1><p>Pantau aktivitas keamanan dan kelola kegiatan pesantren dari satu tempat.</p></div><div class="welcome-mark">AL<br><small>UZLAH</small></div></section><div class="dashboard-section-title"><div><h2>Ringkasan Operasional</h2><p class="muted">Data terkini dari sistem keamanan.</p></div><span class="pill">${esc(roleLabels[state.user?.role]||state.user?.role)}</span></div><div class="grid">${[['Santri Aktif',d.totalSantri],['Perizinan Aktif',d.izinAktif],['Pelanggaran Bulan Ini',d.pelanggaranBulanIni],['Patroli Hari Ini',d.patroliHariIni],['Persentase Perizinan',`${Number(d.izinPersen||0).toLocaleString('id-ID')}%`],['Persentase Pelanggaran',`${Number(d.pelanggaranPersen||0).toLocaleString('id-ID')}%`]].map((x,i)=>`<div class="card metric-card metric-${i%4}"><div class="metric-label">${x[0]}</div><div class="metric">${x[1]}</div><span class="metric-foot">${i>=4?'Rasio terhadap santri aktif':'Data terintegrasi'}</span></div>`).join('')}</div><section class="card" style="margin-top:22px"><div class="dashboard-section-title"><div><h2>Neraca Statistik Bulanan</h2><p class="muted">Persentase perizinan dan pelanggaran dibanding jumlah santri aktif.</p></div></div><div class="table-wrap"><table><thead><tr><th>Bulan</th><th>Perizinan</th><th>% Perizinan</th><th>Pelanggaran</th><th>% Pelanggaran</th></tr></thead><tbody>${(d.monthlyStats||[]).map(x=>`<tr><td>${esc(x.bulan)}</td><td>${x.izin}</td><td>${Number(x.izinPersen).toLocaleString('id-ID')}%</td><td>${x.pelanggaran}</td><td>${Number(x.pelanggaranPersen).toLocaleString('id-ID')}%</td></tr>`).join('')}</tbody></table></div></section><section class="quick-section"><div class="dashboard-section-title"><div><h2>Akses Cepat</h2><p class="muted">Buka modul sesuai hak akses akun.</p></div></div><div class="quick-grid">${nav.filter(n=>allowed(n[0])&&!['dashboard','users'].includes(n[0])).map(n=>`<button class="quick-link" data-quick-nav="${n[0]}"><span>${n[1]}</span><b>${n[2]}</b><i>›</i></button>`).join('')}</div></section>`;
   document.querySelectorAll('[data-quick-nav]').forEach(b=>b.onclick=()=>{state.module=b.dataset.quickNav;render();});
 }
 
 function renderRecordsHtml(view,m,mod,d){
-  view.innerHTML=`<h1>${m.title}</h1><p class="sub">Kelola dan perbarui data ${m.title.toLowerCase()}.</p><div class="toolbar"><input class="search" id="search" placeholder="Cari data…">${canWrite(mod)?'<button class="btn" id="add">＋ Tambah data</button>':''}</div><div class="table-wrap"><table><thead><tr>${(mod==='izin'?m.fields.filter(f=>!['JamKeluar','JamKembali','DisetujuiOleh','Catatan'].includes(f[0])):m.fields.slice(0,6)).map(f=>`<th>${f[1]}</th>`).join('')}${mod==='izin'?'<th>Bukti Perizinan</th>':''}<th>Aksi</th></tr></thead><tbody id="tbody">${d.items.map(r=>recordRow(r,m,mod)).join('')}</tbody></table>${d.items.length?'':'<div class="empty">Belum ada data.</div>'}</div>`;
+  const santri=mod==='santri';
+  const all=d.items||[];
+  const violationCounts=readStore('santri_violation_counts',{});
+  const opts=(key)=>[...new Set(all.map(x=>String(x[key]||'').trim()).filter(Boolean))].sort();
+  view.innerHTML=`<h1>${m.title}</h1><p class="sub">Kelola dan perbarui data ${m.title.toLowerCase()}.</p><div class="toolbar"><input class="search" id="search" placeholder="Cari data…">${santri?`<label class="field">Kelas<select id="filter-kelas"><option value="">Semua kelas</option>${opts('Kelas').map(x=>`<option>${esc(x)}</option>`).join('')}</select></label><label class="field">Asrama<select id="filter-asrama"><option value="">Semua asrama</option>${opts('Asrama').map(x=>`<option>${esc(x)}</option>`).join('')}</select></label><label class="field">Kamar<select id="filter-kamar"><option value="">Semua kamar</option>${opts('Kamar').map(x=>`<option>${esc(x)}</option>`).join('')}</select></label>`:''}${canWrite(mod)?'<button class="btn" id="add">＋ Tambah data</button>':''}</div><div class="table-wrap"><table><thead><tr>${(santri?m.fields:m.fields).slice(0,santri?6:6).map(f=>`<th>${f[1]}</th>`).join('')}${santri?'<th>Jumlah Pelanggaran</th>':''}${mod==='izin'?'<th>Bukti Perizinan</th>':''}<th>Aksi</th></tr></thead><tbody id="tbody"></tbody></table><div class="empty" id="records-empty" style="display:none">Belum ada data.</div></div>`;
+  const draw=()=>{
+    const q=($('#search')?.value||'').toLowerCase(),k=$('#filter-kelas')?.value||'',a=$('#filter-asrama')?.value||'',r=$('#filter-kamar')?.value||'';
+    const filtered=all.filter(x=>(!q||Object.values(x).some(v=>String(v).toLowerCase().includes(q)))&&(!k||String(x.Kelas||'')===k)&&(!a||String(x.Asrama||'')===a)&&(!r||String(x.Kamar||'')===r));
+    $('#tbody').innerHTML=filtered.map(x=>{
+      if(!santri)return recordRow(x,m,mod);
+      const count=Number(violationCounts['ID:'+String(x.SantriID||'')]||violationCounts['NAMA:'+String(x.Nama||'').toLowerCase()]||0);
+      return `<tr>${m.fields.slice(0,6).map(f=>`<td>${esc(x[f[0]]||'-')}</td>`).join('')}<td><button class="btn secondary" data-santri-violations="${esc(x.SantriID)}" data-santri-name="${esc(x.Nama)}">${count} pelanggaran</button></td><td>${canWrite(mod)?`<div class="actions"><button class="btn secondary edit" data-id="${esc(x.SantriID)}">Edit</button><button class="btn danger del" data-id="${esc(x.SantriID)}">Hapus</button></div>`:'<span class="muted">Lihat</span>'}</td></tr>`;
+    }).join('');
+    $('#records-empty').style.display=filtered.length?'none':'block';
+    bindRows(m,mod,filtered);
+    $('#tbody').querySelectorAll('[data-santri-violations]').forEach(b=>b.onclick=()=>showSantriViolations(b.dataset.santriViolations,b.dataset.santriName));
+  };
   if(canWrite(mod))$('#add').onclick=()=>openForm(m,null,mod);
-  $('#search').oninput=e=>{$('#tbody').innerHTML=d.items.filter(r=>Object.values(r).some(v=>String(v).toLowerCase().includes(e.target.value.toLowerCase()))).map(r=>recordRow(r,m,mod)).join('');bindRows(m,mod,d.items);};
-  bindRows(m,mod,d.items);
+  $('#search').oninput=draw;
+  ['filter-kelas','filter-asrama','filter-kamar'].forEach(id=>$('#'+id)?.addEventListener('change',draw));
+  draw();
+  if(santri){api('santri.violationCounts',{},{}).then(x=>{writeStore('santri_violation_counts',x);draw();}).catch(()=>{});}
 }
+async function showSantriViolations(id,nama){
+  try{
+    const rows=await api('santri.violationList',{santriId:id,nama},{fresh:true});
+    const back=document.createElement('div');back.className='modal-back';back.innerHTML=`<section class="modal"><div class="modal-head"><h2>Riwayat Pelanggaran</h2><button class="btn ghost" id="close-santri-pel">Tutup</button></div><p><b>${esc(nama)}</b> · ${rows.length} pelanggaran tercatat</p><div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Jenis</th><th>Tingkat</th><th>Status</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.Tanggal||'-')}</td><td>${esc(x.JenisPelanggaran||'-')}</td><td>${esc(x.Tingkat||'-')}</td><td>${esc(x.Status||'-')}</td></tr>`).join('')}</tbody></table></div></section>`;
+    document.body.append(back);$('#close-santri-pel',back).onclick=()=>back.remove();back.onclick=e=>{if(e.target===back)back.remove();};
+  }catch(e){toast(e.message||'Riwayat pelanggaran gagal dimuat');}
+}
+
 
 async function loadModule(){
   const view=$('#view');if(!view)return;
@@ -196,7 +223,7 @@ async function loadModule(){
     const cacheKey='rec_'+mod;
     const cached=readStore(cacheKey,null);
     if(cached && Array.isArray(cached.items)) renderRecordsHtml(view,m,mod,cached);
-    const d=await api('records.list',{module:mod,page:1,limit:100},{fresh:!!cached});
+    const requests=[api('records.list',{module:mod,page:1,limit:100},{fresh:!!cached})];if(mod==='santri'&&!readStore('rec_pelanggaran',null))requests.push(api('records.list',{module:'pelanggaran',page:1,limit:100}));const results=await Promise.all(requests);const d=results[0];if(results[1])writeStore('rec_pelanggaran',results[1]);
     if(state.module!==mod)return;
     writeStore(cacheKey,d);
     renderRecordsHtml(view,m,mod,d);
@@ -267,7 +294,8 @@ async function renderPatrol(view){
     const renderHistory=(d)=>{
       const hist=$('#patrol-history');if(!hist)return;
       const schedMap=new Map((d.templates||d.schedules||[]).map(x=>[String(x.JadwalID),x]));
-      hist.innerHTML=`<div class="table-wrap"><table><thead><tr><th>Tanggal Sesi</th><th>Jam Absen</th><th>Jadwal</th><th>Area</th><th>Status</th><th>Keterangan</th><th>Bukti Selfie</th></tr></thead><tbody>${(d.attendance||[]).map(a=>{const sc=schedMap.get(String(a.JadwalID));const st=a.StatusKehadiran||'HADIR';return `<tr><td>${esc(a.TanggalSesi||a.TanggalAbsen)}</td><td>${esc(a.JamAbsen)}</td><td>${esc(sc?.NamaJadwal||sc?.Hari||a.JadwalID)}</td><td>${esc(sc?.Area||'-')}</td><td><span class="pill">${esc(st)}</span></td><td>${esc(a.KeteranganBersih||'-')}</td><td>${a.FotoUrl?`<a href="${esc(a.FotoUrl)}" target="_blank" rel="noopener">Lihat foto</a>`:'-'}</td></tr>`;}).join('')}</tbody></table>${(d.attendance||[]).length?'':'<div class="empty">Belum ada riwayat kehadiran pada periode ini.</div>'}</div>`;
+      hist.innerHTML=`<div class="table-wrap"><table><thead><tr><th>Tanggal Sesi</th><th>Jam Absen</th><th>Jadwal</th><th>Area</th><th>Status</th><th>Keterangan</th><th>Bukti Selfie</th></tr></thead><tbody>${(d.attendance||[]).map(a=>{const sc=schedMap.get(String(a.JadwalID));const st=a.StatusKehadiran||'HADIR';return `<tr><td>${esc(a.TanggalSesi||a.TanggalAbsen)}</td><td>${esc(a.JamAbsen)}</td><td>${esc(sc?.NamaJadwal||sc?.Hari||a.JadwalID)}</td><td>${esc(sc?.Area||'-')}</td><td><span class="pill">${esc(st)}</span></td><td>${esc(a.KeteranganBersih||'-')}</td><td>${a.FotoFileId?`<button class="btn secondary" data-patrol-photo="${esc(a.KehadiranID)}">Lihat Foto</button>`:'-'}</td></tr>`;}).join('')}</tbody></table>${(d.attendance||[]).length?'':'<div class="empty">Belum ada riwayat kehadiran pada periode ini.</div>'}</div>`;
+      hist.querySelectorAll('[data-patrol-photo]').forEach(b=>b.onclick=()=>showPatrolPhoto(b.dataset.patrolPhoto));
     };
     const reloadAll=async(force=false)=>{
       const p={year:$('#pf-year').value,month:$('#pf-month').value,day:$('#pf-day').value};
@@ -297,7 +325,8 @@ async function renderPatrol(view){
     const templates=d.templates||[];
     master.innerHTML=`<div class="card" style="margin-top:14px"><div class="patrol-card-top"><div><h2>Pengaturan Jadwal Patroli</h2><p class="muted" style="border:0;padding:0">Setiap jadwal aktif otomatis berlaku untuk seluruh petugas patroli aktif (${Number(d.totalOfficers||0)} petugas).</p></div>${admin?'<button class="btn" id="add-schedule">＋ Tambah Jadwal</button>':''}</div><div class="table-wrap" style="margin-top:14px"><table><thead><tr><th>Nama Jadwal</th><th>Jam</th><th>Area</th><th>Hari Aktif</th><th>Status</th><th>Peserta</th>${admin?'<th>Aksi</th>':''}</tr></thead><tbody>${templates.map(s=>`<tr><td><b>${esc(s.NamaJadwal||('Patroli '+(s.Hari||'')))}</b></td><td>${esc(formatScheduleTime(s.JamMulai))}–${esc(formatScheduleTime(s.JamSelesai))}</td><td>${esc(s.Area||'-')}</td><td>${esc(s.HariLabel||s.HariAktif||s.Hari||'-')}</td><td><span class="pill" style="${s.Status==='AKTIF'?'':'background:#fde8e8;color:#a73333'}">${esc(s.Status)}</span></td><td>${s.Status==='AKTIF'?(Number(d.totalOfficers||0)+' petugas'):'-'}</td>${admin?`<td><button class="btn secondary" data-edit-schedule="${esc(s.JadwalID)}">Edit</button></td>`:''}</tr>`).join('')||'<tr><td colspan="7" class="empty">Belum ada jadwal patroli. Tambahkan jadwal pertama.</td></tr>'}</tbody></table></div></div>`;
     const schedMap=new Map(templates.map(x=>[String(x.JadwalID),x]));
-    hist.innerHTML=`<div class="table-wrap"><table><thead><tr><th>Tanggal Sesi</th><th>Jam Absen</th><th>Petugas</th><th>Jadwal</th><th>Area</th><th>Status</th><th>Keterangan</th><th>Bukti Selfie</th></tr></thead><tbody>${(d.attendance||[]).map(a=>{const sc=schedMap.get(String(a.JadwalID));const st=a.StatusKehadiran||'HADIR';return `<tr><td>${esc(a.TanggalSesi||a.TanggalAbsen)}</td><td>${esc(a.JamAbsen)}</td><td><b>${esc(a.NamaPetugas)}</b></td><td>${esc(sc?.NamaJadwal||sc?.Hari||a.JadwalID)}</td><td>${esc(sc?.Area||'-')}</td><td><span class="pill">${esc(st)}</span></td><td>${esc(a.KeteranganBersih||'-')}</td><td>${a.FotoUrl?`<a href="${esc(a.FotoUrl)}" target="_blank" rel="noopener">Lihat foto</a>`:'-'}</td></tr>`;}).join('')}</tbody></table>${(d.attendance||[]).length?'':'<div class="empty">Belum ada riwayat kehadiran pada periode yang dipilih.</div>'}</div>`;
+    hist.innerHTML=`<div class="table-wrap"><table><thead><tr><th>Tanggal Sesi</th><th>Jam Absen</th><th>Petugas</th><th>Jadwal</th><th>Area</th><th>Status</th><th>Keterangan</th><th>Bukti Selfie</th></tr></thead><tbody>${(d.attendance||[]).map(a=>{const sc=schedMap.get(String(a.JadwalID));const st=a.StatusKehadiran||'HADIR';return `<tr><td>${esc(a.TanggalSesi||a.TanggalAbsen)}</td><td>${esc(a.JamAbsen)}</td><td><b>${esc(a.NamaPetugas)}</b></td><td>${esc(sc?.NamaJadwal||sc?.Hari||a.JadwalID)}</td><td>${esc(sc?.Area||'-')}</td><td><span class="pill">${esc(st)}</span></td><td>${esc(a.KeteranganBersih||'-')}</td><td>${a.FotoFileId?`<button class="btn secondary" data-patrol-photo="${esc(a.KehadiranID)}">Lihat Foto</button>`:'-'}</td></tr>`;}).join('')}</tbody></table>${(d.attendance||[]).length?'':'<div class="empty">Belum ada riwayat kehadiran pada periode yang dipilih.</div>'}</div>`;
+    hist.querySelectorAll('[data-patrol-photo]').forEach(b=>b.onclick=()=>showPatrolPhoto(b.dataset.patrolPhoto));
     if(admin){
       $('#add-schedule').onclick=()=>openScheduleForm(()=>reload(true));
       master.querySelectorAll('[data-edit-schedule]').forEach(b=>b.onclick=()=>openScheduleForm(()=>reload(true),templates.find(x=>String(x.JadwalID)===String(b.dataset.editSchedule))));
@@ -363,6 +392,15 @@ function openScheduleForm(reload,row=null){
       if(btn)btn.disabled=false;
     }
   };
+}
+
+async function showPatrolPhoto(id){
+  try{
+    const photo=await api('patrol.photo',{id},{fresh:true});
+    const back=document.createElement('div');back.className='modal-back';
+    back.innerHTML=`<section class="modal"><div class="modal-head"><h2>Bukti Foto Absensi</h2><button class="btn ghost" id="close-patrol-photo">Tutup</button></div><img src="${photo.dataUrl}" alt="Foto bukti absensi patroli" style="width:100%;max-height:70vh;object-fit:contain;border-radius:12px;background:#102b35"></section>`;
+    document.body.append(back);$('#close-patrol-photo',back).onclick=()=>back.remove();back.onclick=e=>{if(e.target===back)back.remove();};
+  }catch(e){toast(e.message||'Foto gagal dimuat');}
 }
 
 function stopCamera(){
