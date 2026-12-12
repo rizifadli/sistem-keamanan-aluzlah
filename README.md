@@ -57,3 +57,8 @@ Paket telah diperiksa secara statis (sintaks JavaScript dan Apps Script, struktu
 - Uji pembuatan dan unduh invoice dari perizinan baru serta edit perizinan lama (invoice lama akan dibuat saat data diedit/disimpan ulang).
 - Uji Evaluasi: Super Admin dapat menulis dan memilih beberapa role; role lain hanya melihat evaluasi yang ditargetkan kepada rolenya.
 - Pengujian runtime tetap memerlukan deployment Apps Script/Vercel dan otorisasi Drive pada akun pemilik.
+
+
+## Revisi v7.0
+
+Lihat `docs/CHANGELOG_V7_0.md` untuk daftar perubahan dashboard dan riwayat perizinan.

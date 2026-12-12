@@ -27,7 +27,7 @@ const CACHE_TTL={
   'evaluasi.list':30000,
   'users.list':30000
 };
-const READ_ONLY_ACTIONS=new Set([...Object.keys(CACHE_TTL),'health','izin.invoice','patrol.users','audit.list','patrol.photo','santri.violationCounts','santri.violationList']);
+const READ_ONLY_ACTIONS=new Set([...Object.keys(CACHE_TTL),'health','izin.invoice','patrol.users','audit.list','patrol.photo','santri.violationCounts','santri.violationList','izin.history','izin.counts']);
 
 const modules={
  santri:{title:'Data Santri',fields:[['NIS','Nomor Induk'],['Nama','Nama Santri',true],['Kelas','Kelas',true],['Asrama','Asrama'],['Kamar','Kamar'],['JenisKelamin','Jenis Kelamin',true,'select',['LAKI-LAKI','PEREMPUAN']],['Status','Status',true,'select',['AKTIF','NONAKTIF','CUTI','LULUS','KELUAR']],['KontakWali','Kontak Wali'],['Alamat','Alamat','textarea']]},
@@ -152,8 +152,12 @@ function render(){
 }
 
 function renderDashboardHtml(view,d){
-  view.innerHTML=`<section class="welcome-banner"><div><span class="welcome-kicker">SISTEM MANAJEMEN KEAMANAN</span><h1>Selamat datang, ${esc(state.user?.nama||'Pengguna')}</h1><p>Pantau aktivitas keamanan dan kelola kegiatan pesantren dari satu tempat.</p></div><div class="welcome-mark">AL<br><small>UZLAH</small></div></section><div class="dashboard-section-title"><div><h2>Ringkasan Operasional</h2><p class="muted">Data terkini dari sistem keamanan.</p></div><span class="pill">${esc(roleLabels[state.user?.role]||state.user?.role)}</span></div><div class="grid">${[['Santri Aktif',d.totalSantri],['Perizinan Aktif',d.izinAktif],['Pelanggaran Bulan Ini',d.pelanggaranBulanIni],['Patroli Hari Ini',d.patroliHariIni],['Persentase Perizinan',`${Number(d.izinPersen||0).toLocaleString('id-ID')}%`],['Persentase Pelanggaran',`${Number(d.pelanggaranPersen||0).toLocaleString('id-ID')}%`]].map((x,i)=>`<div class="card metric-card metric-${i%4}"><div class="metric-label">${x[0]}</div><div class="metric">${x[1]}</div><span class="metric-foot">${i>=4?'Rasio terhadap santri aktif':'Data terintegrasi'}</span></div>`).join('')}</div><section class="card" style="margin-top:22px"><div class="dashboard-section-title"><div><h2>Neraca Statistik Bulanan</h2><p class="muted">Persentase perizinan dan pelanggaran dibanding jumlah santri aktif.</p></div></div><div class="table-wrap"><table><thead><tr><th>Bulan</th><th>Perizinan</th><th>% Perizinan</th><th>Pelanggaran</th><th>% Pelanggaran</th></tr></thead><tbody>${(d.monthlyStats||[]).map(x=>`<tr><td>${esc(x.bulan)}</td><td>${x.izin}</td><td>${Number(x.izinPersen).toLocaleString('id-ID')}%</td><td>${x.pelanggaran}</td><td>${Number(x.pelanggaranPersen).toLocaleString('id-ID')}%</td></tr>`).join('')}</tbody></table></div></section><section class="quick-section"><div class="dashboard-section-title"><div><h2>Akses Cepat</h2><p class="muted">Buka modul sesuai hak akses akun.</p></div></div><div class="quick-grid">${nav.filter(n=>allowed(n[0])&&!['dashboard','users'].includes(n[0])).map(n=>`<button class="quick-link" data-quick-nav="${n[0]}"><span>${n[1]}</span><b>${n[2]}</b><i>›</i></button>`).join('')}</div></section>`;
-  document.querySelectorAll('[data-quick-nav]').forEach(b=>b.onclick=()=>{state.module=b.dataset.quickNav;render();});
+  const stats=d.monthlyStats||[];
+  const chart=(title,key,label)=>{
+    const max=Math.max(1,...stats.map(x=>Number(x[key]||0)));
+    return `<section class="card stats-chart-card"><div class="dashboard-section-title"><div><h2>${title}</h2><p class="muted">Persentase per bulan dibanding jumlah santri aktif.</p></div></div><div class="bar-chart" role="img" aria-label="${title}">${stats.map(x=>{const value=Number(x[key]||0);const h=Math.max(value>0?3:0,(value/max)*100);return `<div class="bar-chart-item"><div class="bar-chart-value">${value.toLocaleString('id-ID')}%</div><div class="bar-chart-track"><div class="bar-chart-fill ${label}" style="height:${h}%" title="${esc(x.bulan)}: ${value}%"></div></div><div class="bar-chart-label">${esc(String(x.bulan||'').slice(2))}</div></div>`;}).join('')}</div></section>`;
+  };
+  view.innerHTML=`<section class="welcome-banner"><div><span class="welcome-kicker">SISTEM MANAJEMEN KEAMANAN</span><h1>Selamat datang, ${esc(state.user?.nama||'Pengguna')}</h1><p>Pantau aktivitas keamanan dan kelola kegiatan pesantren dari satu tempat.</p></div><div class="welcome-mark">AL<br><small>UZLAH</small></div></section><div class="dashboard-section-title"><div><h2>Ringkasan Operasional</h2><p class="muted">Data terkini dari sistem keamanan.</p></div><span class="pill">${esc(roleLabels[state.user?.role]||state.user?.role)}</span></div><div class="grid">${[['Santri Aktif',d.totalSantri],['Perizinan Aktif',d.izinAktif],['Pelanggaran Bulan Ini',d.pelanggaranBulanIni],['Patroli Hari Ini',d.patroliHariIni],['Persentase Perizinan',`${Number(d.izinPersen||0).toLocaleString('id-ID')}%`],['Persentase Pelanggaran',`${Number(d.pelanggaranPersen||0).toLocaleString('id-ID')}%`]].map((x,i)=>`<div class="card metric-card metric-${i%4}"><div class="metric-label">${x[0]}</div><div class="metric">${x[1]}</div><span class="metric-foot">${i>=4?'Rasio terhadap santri aktif':'Data terintegrasi'}</span></div>`).join('')}</div><div class="stats-chart-grid">${chart('Statistik Perizinan','izinPersen','izin')}${chart('Statistik Pelanggaran','pelanggaranPersen','pelanggaran')}</div>`;
 }
 
 function renderRecordsHtml(view,m,mod,d){
@@ -161,7 +165,7 @@ function renderRecordsHtml(view,m,mod,d){
   const all=d.items||[];
   const violationCounts=readStore('santri_violation_counts',{});
   const opts=(key)=>[...new Set(all.map(x=>String(x[key]||'').trim()).filter(Boolean))].sort();
-  view.innerHTML=`<h1>${m.title}</h1><p class="sub">Kelola dan perbarui data ${m.title.toLowerCase()}.</p><div class="toolbar"><input class="search" id="search" placeholder="Cari data…">${santri?`<label class="field">Kelas<select id="filter-kelas"><option value="">Semua kelas</option>${opts('Kelas').map(x=>`<option>${esc(x)}</option>`).join('')}</select></label><label class="field">Asrama<select id="filter-asrama"><option value="">Semua asrama</option>${opts('Asrama').map(x=>`<option>${esc(x)}</option>`).join('')}</select></label><label class="field">Kamar<select id="filter-kamar"><option value="">Semua kamar</option>${opts('Kamar').map(x=>`<option>${esc(x)}</option>`).join('')}</select></label>`:''}${canWrite(mod)?'<button class="btn" id="add">＋ Tambah data</button>':''}</div><div class="table-wrap"><table><thead><tr>${(santri?m.fields:m.fields).slice(0,santri?6:6).map(f=>`<th>${f[1]}</th>`).join('')}${santri?'<th>Jumlah Pelanggaran</th>':''}${mod==='izin'?'<th>Bukti Perizinan</th>':''}<th>Aksi</th></tr></thead><tbody id="tbody"></tbody></table><div class="empty" id="records-empty" style="display:none">Belum ada data.</div></div>`;
+  view.innerHTML=`<h1>${m.title}</h1><p class="sub">Kelola dan perbarui data ${m.title.toLowerCase()}.</p><div class="toolbar"><input class="search" id="search" placeholder="Cari data…">${santri?`<label class="field">Kelas<select id="filter-kelas"><option value="">Semua kelas</option>${opts('Kelas').map(x=>`<option>${esc(x)}</option>`).join('')}</select></label><label class="field">Asrama<select id="filter-asrama"><option value="">Semua asrama</option>${opts('Asrama').map(x=>`<option>${esc(x)}</option>`).join('')}</select></label><label class="field">Kamar<select id="filter-kamar"><option value="">Semua kamar</option>${opts('Kamar').map(x=>`<option>${esc(x)}</option>`).join('')}</select></label>`:''}${canWrite(mod)?'<button class="btn" id="add">＋ Tambah data</button>':''}</div><div class="table-wrap"><table><thead><tr>${(santri?m.fields:m.fields).slice(0,santri?6:6).map(f=>`<th>${f[1]}</th>`).join('')}${santri?'<th>Jumlah Pelanggaran</th>':''}${mod==='izin'?'<th>Jumlah Izin</th><th>Bukti Perizinan</th>':''}<th>Aksi</th></tr></thead><tbody id="tbody"></tbody></table><div class="empty" id="records-empty" style="display:none">Belum ada data.</div></div>`;
   const draw=()=>{
     const q=($('#search')?.value||'').toLowerCase(),k=$('#filter-kelas')?.value||'',a=$('#filter-asrama')?.value||'',r=$('#filter-kamar')?.value||'';
     const filtered=all.filter(x=>(!q||Object.values(x).some(v=>String(v).toLowerCase().includes(q)))&&(!k||String(x.Kelas||'')===k)&&(!a||String(x.Asrama||'')===a)&&(!r||String(x.Kamar||'')===r));
@@ -178,6 +182,7 @@ function renderRecordsHtml(view,m,mod,d){
   $('#search').oninput=draw;
   ['filter-kelas','filter-asrama','filter-kamar'].forEach(id=>$('#'+id)?.addEventListener('change',draw));
   draw();
+  if(mod==='izin'){api('izin.counts',{},{}).then(counts=>{document.querySelectorAll('.izin-history').forEach(b=>{const id=b.dataset.santriId,name=(b.dataset.santriName||'').trim().toLowerCase();const count=Number(counts['ID:'+id]||counts['NAMA:'+name]||0);b.textContent=`${count} izin · Lihat riwayat`;});}).catch(()=>{});}
   if(santri){api('santri.violationCounts',{},{}).then(x=>{writeStore('santri_violation_counts',x);draw();}).catch(()=>{});}
 }
 async function showSantriViolations(id,nama,nis){
@@ -234,8 +239,22 @@ async function loadModule(){
 }
 
 function keyFor(mod){return {santri:'SantriID',izin:'IzinID',pelanggaran:'PelanggaranID',dokumen:'DokumenID'}[mod];}
-function recordRow(r,m,mod){let action=canWrite(mod)?`<div class="actions"><button class="btn secondary edit" data-id="${esc(r[keyFor(mod)])}">Edit</button><button class="btn danger del" data-id="${esc(r[keyFor(mod)])}">Hapus</button></div>`:'<span class="muted">Lihat</span>';const cols=mod==='izin'?m.fields.filter(f=>!['JamKeluar','JamKembali','DisetujuiOleh','Catatan'].includes(f[0])):m.fields.slice(0,6);return `<tr>${cols.map(f=>`<td>${esc(r[f[0]]||'-')}</td>`).join('')}${mod==='izin'?`<td><button class="btn secondary view-invoice" data-id="${esc(r.IzinID)}">Lihat / Unduh</button></td>`:''}<td>${action}</td></tr>`;}
+function recordRow(r,m,mod){let action=canWrite(mod)?`<div class="actions"><button class="btn secondary edit" data-id="${esc(r[keyFor(mod)])}">Edit</button><button class="btn danger del" data-id="${esc(r[keyFor(mod)])}">Hapus</button></div>`:'<span class="muted">Lihat</span>';const cols=mod==='izin'?m.fields.filter(f=>!['JamKeluar','JamKembali','DisetujuiOleh','Catatan'].includes(f[0])):m.fields.slice(0,6);return `<tr>${cols.map(f=>`<td>${esc(r[f[0]]||'-')}</td>`).join('')}${mod==='izin'?`<td><button class="btn secondary izin-history" data-santri-id="${esc(r.SantriID||'')}" data-santri-name="${esc(r.NamaSantri||'')}">Lihat riwayat</button></td><td><button class="btn secondary view-invoice" data-id="${esc(r.IzinID)}">Lihat / Unduh</button></td>`:''}<td>${action}</td></tr>`;}
+async function showIzinHistory(santriId,nama){
+  try{
+    const rows=await api('izin.history',{santriId,namaSantri:nama},{fresh:true});
+    const monthNames=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+    const groups={};
+    rows.forEach(x=>{const raw=String(x.TanggalMulai||'');const match=raw.match(/^(\d{4})-(\d{2})/);const key=match?`${match[1]}-${match[2]}`:'Tanggal tidak diketahui';(groups[key]||(groups[key]=[])).push(x);});
+    const keys=Object.keys(groups).sort((a,b)=>b.localeCompare(a));
+    const back=document.createElement('div');back.className='modal-back';
+    back.innerHTML=`<section class="modal"><div class="modal-head"><h2>Riwayat Perizinan</h2><button class="btn ghost" id="close-izin-history">Tutup</button></div><p><b>${esc(nama)}</b> · ${rows.length} izin tercatat</p>${keys.length?keys.map(key=>{const [year,month]=key.split('-');const title=month?`${monthNames[Number(month)-1]} ${year}`:key;return `<section class="izin-history-month"><h3>${esc(title)} <span>${groups[key].length} izin</span></h3><div class="table-wrap"><table><thead><tr><th>Jenis Izin</th><th>Alasan</th><th>Tanggal Mulai</th><th>Tanggal Selesai</th><th>Status</th></tr></thead><tbody>${groups[key].map(x=>`<tr><td>${esc(x.JenisIzin||'-')}</td><td>${esc(x.Alasan||'-')}</td><td>${esc(x.TanggalMulai||'-')}</td><td>${esc(x.TanggalSelesai||'-')}</td><td>${esc(x.Status||'-')}</td></tr>`).join('')}</tbody></table></div></section>`;}).join(''):'<div class="empty">Belum ada riwayat izin untuk santri ini.</div>'}</section>`;
+    document.body.append(back);$('#close-izin-history',back).onclick=()=>back.remove();back.onclick=e=>{if(e.target===back)back.remove();};
+  }catch(e){toast(e.message||'Riwayat perizinan gagal dimuat');}
+}
+
 function bindRows(m,mod,items){
+  document.querySelectorAll('.izin-history').forEach(b=>b.onclick=()=>showIzinHistory(b.dataset.santriId,b.dataset.santriName));
   document.querySelectorAll('.view-invoice').forEach(b=>b.onclick=async()=>{try{const invoice=await api('izin.invoice',{id:b.dataset.id});showInvoice(invoice);}catch(e){toast(e.message);}});
   document.querySelectorAll('.edit').forEach(b=>b.onclick=async()=>{
     const found=(items||[]).find(x=>String(x[keyFor(mod)])===String(b.dataset.id));

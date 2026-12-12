@@ -110,3 +110,26 @@ function santriViolationList_(u,p){
     return (id && rowId===id) || (nis && (rowNis===nis || rowId===nis)) || ((!rowId && !rowNis) && name && rowName===name);
   }).reverse();
 }
+
+function izinHistory_(u,p){
+  requirePermission_(u,'izin.read');
+  const santriId=String(p.santriId||'').trim();
+  const nama=String(p.namaSantri||'').trim().toLowerCase();
+  return rows_('Perizinan').filter(x=>{
+    const rowId=String(x.SantriID||'').trim();
+    const rowName=String(x.NamaSantri||'').trim().toLowerCase();
+    return (santriId && rowId===santriId) || ((!rowId || !santriId) && nama && rowName===nama);
+  }).sort((a,b)=>String(b.TanggalMulai||'').localeCompare(String(a.TanggalMulai||'')));
+}
+
+function izinCounts_(u){
+  requirePermission_(u,'izin.read');
+  const counts={};
+  rows_('Perizinan').forEach(x=>{
+    const id=String(x.SantriID||'').trim();
+    const name=String(x.NamaSantri||'').trim().toLowerCase();
+    if(id)counts['ID:'+id]=(counts['ID:'+id]||0)+1;
+    if(name)counts['NAMA:'+name]=(counts['NAMA:'+name]||0)+1;
+  });
+  return counts;
+}

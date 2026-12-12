@@ -17,6 +17,8 @@ function doPost(e){
       case 'records.list': result=listRecords_(user,p,p.module);break;
       case 'santri.violationCounts': result=santriViolationCounts_(user);break;
       case 'santri.violationList': result=santriViolationList_(user,p);break;
+      case 'izin.history': result=izinHistory_(user,p);break;
+      case 'izin.counts': result=izinCounts_(user);break;
       case 'records.save': result=saveRecord_(user,p,p.module);break;
       case 'izin.invoice': result=generateIzinInvoiceById_(user,p);break;
       case 'records.delete': result=removeRecord_(user,p,p.module);break;
