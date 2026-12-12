@@ -40,7 +40,12 @@ const roleLabels={SUPER_ADMIN:'Super Admin / Kepala Keamanan',ADMIN_KEAMANAN:'Ad
 const roleModules={SUPER_ADMIN:['dashboard','santri','izin','pelanggaran','patroli','pemberitahuan','dokumen','users','evaluasi'],ADMIN_KEAMANAN:['dashboard','santri','izin','pelanggaran','patroli','pemberitahuan','dokumen','evaluasi'],PETUGAS_PATROLI:['patroli','pemberitahuan','pelanggaran','santri','evaluasi'],PIMPINAN:['dashboard','santri','izin','pelanggaran','patroli','pemberitahuan','dokumen','evaluasi']};
 
 function canWrite(m){const r=state.user?.role;if(r==='SUPER_ADMIN')return true;if(r==='ADMIN_KEAMANAN')return ['santri','izin','pelanggaran'].includes(m);if(r==='PETUGAS_PATROLI')return m==='pelanggaran';return false;}
-function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function esc(s){
+  // Rapikan tanggal ISO yang berasal dari Google Apps Script/Google Sheets.
+  // Tampilkan tanggal saja jika waktunya tepat tengah malam (00:00:00).
+  const value=String(s??'').replace(/(\d{4}-\d{2}-\d{2})T00:00:00(?:\.000)?(?:Z|[+-]\d{2}:\d{2})?/g,'$1');
+  return value.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
 
 async function api(action,extra={},options={}){
   const isCacheable=Object.prototype.hasOwnProperty.call(CACHE_TTL,action);
