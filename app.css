@@ -79,3 +79,9 @@ input,select,textarea{background:var(--panel);color:inherit;border:1px solid var
 @media print{.modal-back,.modal-head,.toolbar{display:none!important}.permission-document-preview{max-height:none;overflow:visible;border:0}}
 
 .announcement-list{display:grid;gap:14px;margin-top:18px}.announcement-card{padding:22px}.announcement-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}.announcement-head h2{margin:10px 0 4px;font-size:19px}.announcement-card p{line-height:1.7;white-space:normal}.announcement-card small{display:block;margin-top:16px}.announcement-card .actions{display:flex;gap:8px;flex-wrap:wrap}@media(max-width:640px){.announcement-head{display:block}.announcement-head .actions{margin-top:12px}}
+
+
+/* v6.9: immediate feedback while a view fetches fresh records */
+.loading-card{display:flex;align-items:center;gap:12px;min-height:84px;color:var(--muted,#6b7c80)}
+.loading-dot{width:10px;height:10px;border-radius:50%;background:#0d8b78;box-shadow:0 0 0 5px rgba(13,139,120,.12);animation:aluzlahPulse 1s ease-in-out infinite}
+@keyframes aluzlahPulse{50%{opacity:.35;transform:scale(.82)}}

@@ -85,15 +85,28 @@ function santriViolationCounts_(u){
   const counts={};
   rows_('Pelanggaran').forEach(x=>{
     const id=String(x.SantriID||'').trim();
+    const nis=String(x.NIS||'').trim();
     const name=String(x.NamaSantri||'').trim().toLowerCase();
-    const key=id?'ID:'+id:(name?'NAMA:'+name:'');
-    if(key) counts[key]=(counts[key]||0)+1;
+    // Catat beberapa kunci agar tetap cocok bila data pelanggaran lama
+    // menyimpan ID internal, NIS, atau hanya nama santri.
+    const keys=[];
+    if(id){keys.push('ID:'+id);keys.push('NIS:'+id);}
+    if(nis)keys.push('NIS:'+nis);
+    if(name)keys.push('NAMA:'+name);
+    [...new Set(keys)].forEach(key=>counts[key]=(counts[key]||0)+1);
   });
   return counts;
 }
 
 function santriViolationList_(u,p){
   requirePermission_(u,'santri.read');
-  const id=String(p.santriId||'').trim(), name=String(p.nama||'').trim().toLowerCase();
-  return rows_('Pelanggaran').filter(x=>String(x.SantriID||'').trim()===id || (!String(x.SantriID||'').trim() && String(x.NamaSantri||'').trim().toLowerCase()===name)).reverse();
+  const id=String(p.santriId||'').trim();
+  const nis=String(p.nis||'').trim();
+  const name=String(p.nama||'').trim().toLowerCase();
+  return rows_('Pelanggaran').filter(x=>{
+    const rowId=String(x.SantriID||'').trim();
+    const rowNis=String(x.NIS||'').trim();
+    const rowName=String(x.NamaSantri||'').trim().toLowerCase();
+    return (id && rowId===id) || (nis && (rowNis===nis || rowId===nis)) || ((!rowId && !rowNis) && name && rowName===name);
+  }).reverse();
 }

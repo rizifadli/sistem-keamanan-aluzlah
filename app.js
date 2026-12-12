@@ -167,12 +167,12 @@ function renderRecordsHtml(view,m,mod,d){
     const filtered=all.filter(x=>(!q||Object.values(x).some(v=>String(v).toLowerCase().includes(q)))&&(!k||String(x.Kelas||'')===k)&&(!a||String(x.Asrama||'')===a)&&(!r||String(x.Kamar||'')===r));
     $('#tbody').innerHTML=filtered.map(x=>{
       if(!santri)return recordRow(x,m,mod);
-      const count=Number(violationCounts['ID:'+String(x.SantriID||'')]||violationCounts['NAMA:'+String(x.Nama||'').toLowerCase()]||0);
-      return `<tr>${m.fields.slice(0,6).map(f=>`<td>${esc(x[f[0]]||'-')}</td>`).join('')}<td><button class="btn secondary" data-santri-violations="${esc(x.SantriID)}" data-santri-name="${esc(x.Nama)}">${count} pelanggaran</button></td><td>${canWrite(mod)?`<div class="actions"><button class="btn secondary edit" data-id="${esc(x.SantriID)}">Edit</button><button class="btn danger del" data-id="${esc(x.SantriID)}">Hapus</button></div>`:'<span class="muted">Lihat</span>'}</td></tr>`;
+      const count=Number(violationCounts['ID:'+String(x.SantriID||'')]||violationCounts['NIS:'+String(x.NIS||'')]||violationCounts['NAMA:'+String(x.Nama||'').trim().toLowerCase()]||0);
+      return `<tr>${m.fields.slice(0,6).map(f=>`<td>${esc(x[f[0]]||'-')}</td>`).join('')}<td><button class="btn secondary" data-santri-violations="${esc(x.SantriID)}" data-santri-nis="${esc(x.NIS||'')}" data-santri-name="${esc(x.Nama)}">${count} pelanggaran</button></td><td>${canWrite(mod)?`<div class="actions"><button class="btn secondary edit" data-id="${esc(x.SantriID)}">Edit</button><button class="btn danger del" data-id="${esc(x.SantriID)}">Hapus</button></div>`:'<span class="muted">Lihat</span>'}</td></tr>`;
     }).join('');
     $('#records-empty').style.display=filtered.length?'none':'block';
     bindRows(m,mod,filtered);
-    $('#tbody').querySelectorAll('[data-santri-violations]').forEach(b=>b.onclick=()=>showSantriViolations(b.dataset.santriViolations,b.dataset.santriName));
+    $('#tbody').querySelectorAll('[data-santri-violations]').forEach(b=>b.onclick=()=>showSantriViolations(b.dataset.santriViolations,b.dataset.santriName,b.dataset.santriNis));
   };
   if(canWrite(mod))$('#add').onclick=()=>openForm(m,null,mod);
   $('#search').oninput=draw;
@@ -180,9 +180,9 @@ function renderRecordsHtml(view,m,mod,d){
   draw();
   if(santri){api('santri.violationCounts',{},{}).then(x=>{writeStore('santri_violation_counts',x);draw();}).catch(()=>{});}
 }
-async function showSantriViolations(id,nama){
+async function showSantriViolations(id,nama,nis){
   try{
-    const rows=await api('santri.violationList',{santriId:id,nama},{fresh:true});
+    const rows=await api('santri.violationList',{santriId:id,nis,nama},{fresh:true});
     const back=document.createElement('div');back.className='modal-back';back.innerHTML=`<section class="modal"><div class="modal-head"><h2>Riwayat Pelanggaran</h2><button class="btn ghost" id="close-santri-pel">Tutup</button></div><p><b>${esc(nama)}</b> · ${rows.length} pelanggaran tercatat</p><div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Jenis</th><th>Tingkat</th><th>Status</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.Tanggal||'-')}</td><td>${esc(x.JenisPelanggaran||'-')}</td><td>${esc(x.Tingkat||'-')}</td><td>${esc(x.Status||'-')}</td></tr>`).join('')}</tbody></table></div></section>`;
     document.body.append(back);$('#close-santri-pel',back).onclick=()=>back.remove();back.onclick=e=>{if(e.target===back)back.remove();};
   }catch(e){toast(e.message||'Riwayat pelanggaran gagal dimuat');}
@@ -193,12 +193,12 @@ async function loadModule(){
   const view=$('#view');if(!view)return;
   const mod=state.module;
   try{
-    if(mod==='patroli'){await renderPatrol(view);return;}
-    if(mod==='pemberitahuan'){await renderAnnouncements(view);return;}
-    if(mod==='dokumen'){await renderDocuments(view);return;}
+    if(mod==='patroli'){view.innerHTML='<div class="card loading-card"><span class="loading-dot"></span> Memuat data patroli…</div>';await renderPatrol(view);return;}
+    if(mod==='pemberitahuan'){view.innerHTML='<div class="card loading-card"><span class="loading-dot"></span> Memuat pemberitahuan…</div>';await renderAnnouncements(view);return;}
+    if(mod==='dokumen'){view.innerHTML='<div class="card loading-card"><span class="loading-dot"></span> Memuat dokumen…</div>';await renderDocuments(view);return;}
     if(mod==='dashboard'){
       const cached=readStore('dash',null);
-      if(cached) renderDashboardHtml(view,cached);
+      if(cached) renderDashboardHtml(view,cached); else view.innerHTML='<div class="card loading-card"><span class="loading-dot"></span> Menyiapkan dashboard…</div>';
       const d=await api('dashboard.summary',{},{fresh:!!cached});
       if(state.module!==mod)return;
       writeStore('dash',d);
@@ -207,6 +207,7 @@ async function loadModule(){
     }
     if(mod==='users'){
       const cached=readStore('users',null);
+      if(!Array.isArray(cached)) view.innerHTML='<div class="card loading-card"><span class="loading-dot"></span> Memuat pengguna…</div>';
       const drawUsers=(rows)=>{
         view.innerHTML=`<h1>Manajemen Pengguna</h1><div class="toolbar"><span></span><button class="btn" id="add-user">＋ Tambah pengguna</button></div><div class="table-wrap"><table><thead><tr><th>Nama</th><th>Username</th><th>Role</th><th>Status</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.nama)}</td><td>${esc(x.username)}</td><td>${esc(x.role)}</td><td>${esc(x.status)}</td></tr>`).join('')}</tbody></table></div>`;
         $('#add-user').onclick=openUserForm;
@@ -222,7 +223,7 @@ async function loadModule(){
     const m=modules[mod];
     const cacheKey='rec_'+mod;
     const cached=readStore(cacheKey,null);
-    if(cached && Array.isArray(cached.items)) renderRecordsHtml(view,m,mod,cached);
+    if(cached && Array.isArray(cached.items)) renderRecordsHtml(view,m,mod,cached); else view.innerHTML='<div class="card loading-card"><span class="loading-dot"></span> Memuat data…</div>';
     const requests=[api('records.list',{module:mod,page:1,limit:100},{fresh:!!cached})];if(mod==='santri'&&!readStore('rec_pelanggaran',null))requests.push(api('records.list',{module:'pelanggaran',page:1,limit:100}));const results=await Promise.all(requests);const d=results[0];if(results[1])writeStore('rec_pelanggaran',results[1]);
     if(state.module!==mod)return;
     writeStore(cacheKey,d);

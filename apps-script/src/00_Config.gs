@@ -1,6 +1,6 @@
 const APP = Object.freeze({
   NAME: 'Sistem Manajemen Keamanan Al-Uzlah',
-  VERSION: '1.3.0',
+  VERSION: '1.4.0',
   SESSION_HOURS: 12,
   PAGE_SIZE: 50,
   ROLES: ['SUPER_ADMIN','ADMIN_KEAMANAN','PETUGAS_PATROLI','PIMPINAN'],
