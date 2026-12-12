@@ -1,6 +1,7 @@
 function props_(){ return PropertiesService.getScriptProperties(); }
+function APP_TZ_(){ return props_().getProperty('APP_TIMEZONE') || 'Asia/Jakarta'; }
 function now_(){ return new Date(); }
-function iso_(d){ return Utilities.formatDate(d || now_(), props_().getProperty('APP_TIMEZONE') || 'Asia/Jakarta', "yyyy-MM-dd'T'HH:mm:ss"); }
+function iso_(d){ return Utilities.formatDate(d || now_(), APP_TZ_(), "yyyy-MM-dd'T'HH:mm:ss"); }
 function id_(prefix){ return prefix + '-' + Utilities.getUuid().replace(/-/g,'').slice(0,16).toUpperCase(); }
 function json_(obj){ return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON); }
 function ok_(data){ return {ok:true,data:data}; }

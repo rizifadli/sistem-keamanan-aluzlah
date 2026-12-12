@@ -1,52 +1,59 @@
-# Sistem Informasi Manajemen Keamanan Pesantren Al-Uzlah
-Full-stack starter v1.0 — Google Apps Script + Google Sheets/Drive + Vercel.
+# Sistem Manajemen Keamanan Pesantren Al-Uzlah — v6
 
-## Fitur yang disediakan
-- Login berbasis username/password, sesi bertoken, logout, pergantian password.
-- Role: SUPER_ADMIN, ADMIN_KEAMANAN, PETUGAS_PATROLI, PIMPINAN.
-- Pembatasan aksi di backend (RBAC), bukan sekadar menyembunyikan menu frontend.
-- CRUD data santri, perizinan, pelanggaran, patroli, dokumen.
-- Dashboard ringkasan, pencarian dan paginasi dasar di UI, audit log.
-- Setup database otomatis membuat sheet dan header yang diperlukan tanpa menghapus data.
-- Vercel proxy menyimpan URL Apps Script dan secret di environment server.
-- Tema terang/gelap, layout responsif, navigasi modul.
-- WhatsApp adapter disiapkan sebagai placeholder nonaktif; tidak mengirim pesan sampai provider dipilih.
+Paket ini melanjutkan v3/v4. Frontend tetap di root repository, API proxy di `api/proxy.js`, dan backend Google Apps Script berada di `apps-script/src/`.
 
-## Struktur
-- `apps-script/src`: backend Apps Script.
-- `api/proxy.js`: Vercel serverless proxy.
-- `public`: frontend statis.
-- `docs`: arsitektur, API, deployment, keamanan.
+## Perubahan v6
+- Jadwal patroli berbentuk regu per tanggal; Super Admin dapat memilih lima anggota awal, menambah/mengurangi anggota, dan mengatur ulang regu.
+- Absensi selfie hanya dapat dilakukan oleh akun yang tercantum sebagai anggota regu pada jadwal tersebut; validasi dilakukan kembali di backend.
+- Bukti perizinan otomatis dibuat sebagai invoice/ringkasan transaksi PDF, bukan surat naratif; dapat dibuka dan diunduh dari tabel perizinan.
+- Audit Log tidak lagi ditampilkan sebagai menu operasional; diganti Evaluasi. Hanya Super Admin dapat menulis, sedangkan visibilitas dapat diarahkan ke seluruh role atau beberapa role sekaligus.
+- Login dan dashboard diperhalus dengan latar, hierarki visual, kartu, dan komponen regu yang lebih informatif.
 
-## Setup singkat
-1. Buat Google Spreadsheet kosong dan salin ID-nya.
-2. Buat project Apps Script standalone. Masukkan seluruh file `.gs` dari `apps-script/src` (nama file boleh sama).
-3. Di Project Settings > Script Properties, isi:
-   - `SPREADSHEET_ID` = ID spreadsheet
-   - `PROXY_SECRET` = secret acak panjang (minimal 32 karakter)
-   - `APP_TIMEZONE` = `Asia/Jakarta`
-   - `DRIVE_ROOT_FOLDER_ID` = ID folder Drive (opsional untuk tahap dokumen)
-4. Jalankan `setupDatabase()` satu kali dari editor Apps Script dan setujui izin.
-5. Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone. Akses publik hanya boleh melalui proxy Vercel; proxy secret wajib aktif. Simpan URL `/exec`.
-6. Deploy frontend ke GitHub/Vercel. Set Environment Variables di Vercel:
-   - `GAS_WEB_APP_URL` = URL Web App `/exec`
-   - `PROXY_SECRET` = nilai yang sama dengan Script Properties
-7. Redeploy Vercel setelah menambah/mengubah Environment Variables.
-8. Buat admin awal dengan mengisi Script Properties `INITIAL_ADMIN_USERNAME` dan `INITIAL_ADMIN_PASSWORD`, lalu jalankan `createInitialAdmin()` dari editor Apps Script. Property tersebut dihapus otomatis setelah berhasil.
-9. Login dan buat akun untuk setiap role. Ganti password awal segera.
+## Riwayat dasar v5
+- Super Admin membuat jadwal patroli dengan tanggal, jam, area, dan penugasan petugas (petugas tertentu atau semua petugas).
+- Akun Petugas Patroli melihat jadwal yang ditugaskan dan melakukan absensi menggunakan foto selfie.
+- Jadwal dan riwayat absensi difilter otomatis menurut tanggal, bulan, dan tahun.
+- Foto selfie dikompres di browser sebelum dikirim dan disimpan di Google Drive. File Drive tetap mengikuti hak akses folder/akun Google; tautan tidak dibuat publik.
+- Form perizinan tetap menyimpan informasi inti izin dan tujuan jika diisi.
+- Form santri memakai pilihan Jenis Kelamin (LAKI-LAKI/PEREMPUAN), Status, dan Alamat.
+- Administrasi Digital menjadi editor surat dengan template Surat Perizinan, Surat Pemanggilan, Berita Acara, Surat Keterangan, dan Lainnya.
+- Setiap pencatatan/perubahan perizinan membuat invoice PDF otomatis di Google Drive dan menyimpan tautannya pada data perizinan.
+- Hak akses modul diperiksa di backend, bukan hanya disembunyikan di frontend.
 
-## Admin awal
-Untuk mencegah kredensial default tertanam, fungsi `createInitialAdmin()` memakai nilai konfigurasi yang harus Anda isi sementara di Script Properties:
-- `INITIAL_ADMIN_USERNAME`
-- `INITIAL_ADMIN_PASSWORD`
-Jalankan `createInitialAdmin()` dari Apps Script, lalu hapus kedua property tersebut setelah berhasil. Password minimal 12 karakter.
+## Instalasi frontend
+1. Ekstrak ZIP.
+2. Upload seluruh isi folder `AlUzlah_Manajemen_Keamanan_FullStack_v5` ke root repository GitHub (replace file yang sama).
+3. Pastikan Vercel memakai Root Directory `./`, Framework `Other`.
+4. Pertahankan Environment Variables `GAS_WEB_APP_URL` dan `PROXY_SECRET`.
+5. Redeploy Vercel.
 
-## Catatan penting
-- Ini source code implementasi awal yang mencakup alur inti dan CRUD. Sebelum digunakan untuk data santri sungguhan, lakukan uji penerimaan, uji keamanan, backup, dan review hak akses.
-- Apps Script/Sheets cocok untuk skala operasional kecil-menengah; untuk beban tinggi, banyak pengguna serentak, atau data sangat sensitif, pertimbangkan database server khusus.
-- Password memakai iterated HMAC-SHA256 dengan pepper di Script Properties. Apps Script tidak menyediakan bcrypt/Argon2 native; untuk keamanan lebih tinggi gunakan backend dengan Argon2id/bcrypt.
-- Jangan simpan foto/dokumen Base64 besar di Sheets. Upload file melalui alur Drive yang dibatasi akses; modul dokumen saat ini menyimpan metadata/link.
-- WhatsApp CRM belum diaktifkan karena provider belum dipilih.
+## Pembaruan backend Apps Script
+1. Buka project Apps Script yang terhubung dengan database.
+2. Ganti isi file `.gs` lama dengan file yang sesuai di `apps-script/src/` dan tambahkan file baru `11_Operations.gs`.
+3. Perbarui manifest `appsscript.json` sesuai paket ini. Manifest menambahkan izin Google Drive untuk penyimpanan selfie dan PDF.
+4. Pastikan Script Properties `SPREADSHEET_ID`, `PROXY_SECRET`, `APP_TIMEZONE`, dan `PASSWORD_PEPPER` tetap ada. `DRIVE_ROOT_FOLDER_ID` opsional; bila kosong, file disimpan di My Drive akun pemilik script.
+5. Simpan, lalu jalankan `setupDatabase()` satu kali dari editor Apps Script. Fungsi ini membuat sheet `JadwalPatroli`, `KehadiranPatroli`, dan `Evaluasi`, menambahkan kolom baru yang belum ada, serta menyalin `Catatan` santri lama ke `Alamat` bila alamat masih kosong. Fungsi tidak menghapus data.
+6. Jalankan `authorizeDriveAccess()` satu kali dari editor Apps Script dan setujui izin Google Drive.
+7. Deploy Apps Script sebagai Web App versi baru (Execute as: Me; akses mengikuti konfigurasi deployment sebelumnya).
+8. Pastikan `GAS_WEB_APP_URL` di Vercel menunjuk URL `/exec` deployment terbaru; `PROXY_SECRET` harus tetap sama pada Vercel dan Script Properties.
+9. Redeploy Vercel.
 
-## Catatan struktur frontend
-File frontend utama berada langsung di root repository: `index.html`, `app.js`, dan `app.css`. Struktur ini diselaraskan dengan repository GitHub pengguna agar URL asset tidak lagi meminta `/assets/js/app.js` atau `/assets/css/app.css`. Folder `api/` tetap berisi proxy Vercel; folder `apps-script/` berisi backend Apps Script.
+**Jangan jalankan `createInitialAdmin()` lagi jika akun pengguna sudah tersedia.**
+
+## Catatan operasional
+- Invoice PDF otomatis dibuat ketika data perizinan baru disimpan dan dibuat ulang ketika data perizinan diedit. Jika layanan Drive gagal, data perizinan tetap tersimpan dan aplikasi menampilkan pesan kegagalan PDF agar surat dapat dibuat ulang melalui editor.
+- Tautan file Google Drive bersifat privat sesuai izin Drive. Berikan akses folder Drive kepada staf yang memang perlu membuka foto atau PDF; jangan mengaktifkan akses publik tanpa kebijakan pesantren.
+- Petugas harus memiliki role `PETUGAS_PATROLI` dan status akun `AKTIF`.
+- Super Admin dapat membuat regu harian dengan jumlah anggota fleksibel (rekomendasi awal lima), lalu mengubah komposisi anggota melalui tombol Atur Regu.
+- Foto selfie disimpan sebagai bukti absensi; pastikan kebijakan retensi dan akses foto disetujui pengelola pesantren.
+
+## Batas pengujian
+Paket telah diperiksa secara statis (sintaks JavaScript dan Apps Script, struktur file, dan jalur asset). Pengujian runtime memerlukan deployment pada akun Apps Script/Vercel dan izin Google Drive milik pengelola. Lakukan uji login tiap role, pembuatan jadwal, absensi selfie, pencatatan izin, dan unduh PDF sebelum dipakai pada data operasional.
+
+## Uji sebelum operasional v6
+- Jalankan `setupDatabase()` sekali setelah memperbarui file backend; migrasi menambahkan kolom invoice dan anggota regu serta sheet Evaluasi tanpa menghapus data lama.
+- Uji akun Petugas Patroli yang masuk regu dan akun yang tidak masuk regu: hanya anggota terpilih yang boleh absen.
+- Uji ubah regu untuk menambah dan mengurangi anggota. Absensi yang sudah tercatat tetap tersimpan sebagai riwayat.
+- Uji pembuatan dan unduh invoice dari perizinan baru serta edit perizinan lama (invoice lama akan dibuat saat data diedit/disimpan ulang).
+- Uji Evaluasi: Super Admin dapat menulis dan memilih beberapa role; role lain hanya melihat evaluasi yang ditargetkan kepada rolenya.
+- Pengujian runtime tetap memerlukan deployment Apps Script/Vercel dan otorisasi Drive pada akun pemilik.

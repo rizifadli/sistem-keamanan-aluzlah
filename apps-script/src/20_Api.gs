@@ -1,4 +1,5 @@
 function doPost(e){
+  resetRequestCache_();
   try{
     const p=JSON.parse(e.postData.contents||'{}');
     const expected=props_().getProperty('PROXY_SECRET');
@@ -14,8 +15,25 @@ function doPost(e){
       case 'changePassword': result=changePassword_(user,p);break;
       case 'dashboard.summary': result=dashboard_(user);break;
       case 'records.list': result=listRecords_(user,p,p.module);break;
+      case 'santri.violationCounts': result=santriViolationCounts_(user);break;
+      case 'santri.violationList': result=santriViolationList_(user,p);break;
       case 'records.save': result=saveRecord_(user,p,p.module);break;
+      case 'izin.invoice': result=generateIzinInvoiceById_(user,p);break;
       case 'records.delete': result=removeRecord_(user,p,p.module);break;
+      case 'pemberitahuan.list': result=announcementsList_(user);break;
+      case 'pemberitahuan.save': result=announcementSave_(user,p);break;
+      case 'pemberitahuan.delete': result=announcementDelete_(user,p);break;
+      case 'patrol.list': result=patrolList_(user,p);break;
+      case 'patrol.today': result=patrolToday_(user);break;
+      case 'patrol.dashboard': result=patrolDashboard_(user,p);break;
+      case 'patrol.users': result=patrolUsers_(user);break;
+      case 'patrol.create': result=patrolCreate_(user,p);break;
+      case 'patrol.update': result=patrolUpdate_(user,p);break;
+      case 'patrol.attend': result=patrolAttend_(user,p);break;
+      case 'patrol.photo': result=patrolPhoto_(user,p);break;
+      case 'documents.generate': result=generateDocument_(user,p);break;
+      case 'evaluasi.list': result=evaluationList_(user);break;
+      case 'evaluasi.create': result=evaluationCreate_(user,p);break;
       case 'users.create': result=createUser_(user,p);break;
       case 'users.list':
         requirePermission_(user,'users.read');
