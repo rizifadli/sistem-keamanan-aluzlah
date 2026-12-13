@@ -35,9 +35,9 @@ const modules={
  pelanggaran:{title:'Database Pelanggaran',fields:[['SantriID','ID Santri'],['NamaSantri','Nama Santri',true],['Kategori','Kategori'],['JenisPelanggaran','Jenis Pelanggaran',true],['Deskripsi','Deskripsi','textarea'],['Lokasi','Lokasi'],['Tanggal','Tanggal',true,'date'],['Tingkat','Tingkat','select',['RINGAN','SEDANG','BERAT']],['Tindakan','Tindakan'],['Petugas','Petugas'],['Status','Status','select',['DITINDAKLANJUTI','SELESAI']]]},
  dokumen:{title:'Administrasi Digital',fields:[['Judul','Judul Surat'],['Kategori','Jenis Surat'],['IsiSurat','Isi Surat','textarea'],['FileUrl','PDF','url']]}
 };
-const nav=[['dashboard','▦','Dashboard'],['santri','♙','Data Santri'],['izin','◷','Manajemen Perizinan'],['pelanggaran','⚑','Database Pelanggaran'],['patroli','⌖','Patroli dan Pengawasan'],['pemberitahuan','♧','Pemberitahuan'],['dokumen','▤','Administrasi Digital'],['users','♙','Manajemen Pengguna'],['evaluasi','▤','Evaluasi']];
+const nav=[['dashboard','▦','Dashboard'],['santri','♙','Data Santri'],['izin','◷','Manajemen Perizinan'],['pelanggaran','⚑','Database Pelanggaran'],['patroli','⌖','Patroli dan Pengawasan'],['pemberitahuan','♧','Pemberitahuan'],['dokumen','▤','Administrasi Digital'],['users','♙','Manajemen Pengguna'],['evaluasi','▤','Evaluasi'],['profil','⚙','Profil & Akun']];
 const roleLabels={SUPER_ADMIN:'Super Admin / Kepala Keamanan',ADMIN_KEAMANAN:'Admin Keamanan',PETUGAS_PATROLI:'Petugas Patroli',PIMPINAN:'Pimpinan Pesantren'};
-const roleModules={SUPER_ADMIN:['dashboard','santri','izin','pelanggaran','patroli','pemberitahuan','dokumen','users','evaluasi'],ADMIN_KEAMANAN:['dashboard','santri','izin','pelanggaran','patroli','pemberitahuan','dokumen','evaluasi'],PETUGAS_PATROLI:['patroli','pemberitahuan','pelanggaran','santri','evaluasi'],PIMPINAN:['dashboard','santri','izin','pelanggaran','patroli','pemberitahuan','dokumen','evaluasi']};
+const roleModules={SUPER_ADMIN:['dashboard','santri','izin','pelanggaran','patroli','pemberitahuan','dokumen','users','evaluasi','profil'],ADMIN_KEAMANAN:['dashboard','santri','izin','pelanggaran','patroli','pemberitahuan','dokumen','evaluasi','profil'],PETUGAS_PATROLI:['patroli','pemberitahuan','pelanggaran','santri','evaluasi','profil'],PIMPINAN:['dashboard','santri','izin','pelanggaran','patroli','pemberitahuan','dokumen','evaluasi','profil']};
 
 function canWrite(m){const r=state.user?.role;if(r==='SUPER_ADMIN')return true;if(r==='ADMIN_KEAMANAN')return ['santri','izin','pelanggaran'].includes(m);if(r==='PETUGAS_PATROLI')return m==='pelanggaran';return false;}
 function esc(s){
@@ -140,16 +140,22 @@ function prefetchData(){
   if(mods.includes('pemberitahuan')) api('pemberitahuan.list').then(d=>writeStore('pemberitahuan',d)).catch(()=>{});
 }
 
+function switchModule(mod){
+  stopCamera();
+  state.module=allowed(mod)?mod:(roleModules[state.user?.role]||['dashboard'])[0];
+  document.querySelectorAll('[data-nav]').forEach(btn=>btn.classList.toggle('active',btn.dataset.nav===state.module));
+  const titleEl=$('#topbar-title');
+  if(titleEl)titleEl.textContent=nav.find(n=>n[0]===state.module)?.[2]||'Dashboard';
+  $('#sidebar')?.classList.remove('open');
+  loadModule();
+}
+
 function render(){
   stopCamera();
   if(!allowed(state.module))state.module=(roleModules[state.user?.role]||['dashboard'])[0];
   applyTheme();
-  $('#app').innerHTML=`<div class="shell"><aside class="sidebar" id="sidebar"><div class="brand">AL-UZLAH<small>KEAMANAN PESANTREN</small></div><div class="nav">${nav.filter(n=>allowed(n[0])).map(n=>`<button data-nav="${n[0]}" class="${state.module===n[0]?'active':''}">${n[1]} &nbsp; ${n[2]}</button>`).join('')}</div><div class="side-bottom"><small>${esc(state.user?.nama)}<br><span style="color:#a7c4c9">${esc(roleLabels[state.user?.role]||state.user?.role)}</span></small><button class="btn ghost" id="theme">Ubah tema</button><button class="btn ghost" id="logout">Keluar</button></div></aside><main class="main"><header class="topbar"><div class="top-actions"><button class="btn ghost mobile-menu" id="menu">☰</button><strong>${nav.find(n=>n[0]===state.module)?.[2]||'Dashboard'}</strong></div><span class="who muted">${esc(state.user?.nama)}</span></header><section class="content" id="view"></section></main></div>`;
-  document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>{
-    if(state.module===b.dataset.nav){$('#sidebar')?.classList.remove('open');return;}
-    state.module=b.dataset.nav;
-    render();
-  });
+  $('#app').innerHTML=`<div class="shell"><aside class="sidebar" id="sidebar"><div class="brand">AL-UZLAH<small>KEAMANAN PESANTREN</small></div><div class="nav">${nav.filter(n=>allowed(n[0])).map(n=>`<button data-nav="${n[0]}" class="${state.module===n[0]?'active':''}">${n[1]} &nbsp; ${n[2]}</button>`).join('')}</div><div class="side-bottom"><small>${esc(state.user?.nama)}<br><span style="color:#a7c4c9">${esc(roleLabels[state.user?.role]||state.user?.role)}</span></small><button class="btn ghost" id="theme">Ubah tema</button><button class="btn ghost" id="logout">Keluar</button></div></aside><main class="main"><header class="topbar"><div class="top-actions"><button class="btn ghost mobile-menu" id="menu">☰</button><strong id="topbar-title">${nav.find(n=>n[0]===state.module)?.[2]||'Dashboard'}</strong></div><span class="who muted">${esc(state.user?.nama)}</span></header><section class="content" id="view"></section></main></div>`;
+  document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>switchModule(b.dataset.nav));
   $('#theme').onclick=()=>{state.theme=state.theme==='light'?'dark':'light';applyTheme();};
   $('#logout').onclick=async()=>{const tok=state.token;logoutLocal();if(tok)fetch('/api/proxy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'logout',token:tok})}).catch(()=>{});};
   $('#menu').onclick=()=>$('#sidebar').classList.toggle('open');
@@ -275,11 +281,19 @@ async function loadModule(){
       renderDashboardHtml(view,d);
       return;
     }
+    if(mod==='profil'){await renderProfile(view);return;}
     if(mod==='users'){
+      const isSuperAdmin=state.user?.role==='SUPER_ADMIN';
       const cached=readStore('users',null);
       const drawUsers=(rows)=>{
-        view.innerHTML=`<h1>Manajemen Pengguna</h1><div class="toolbar"><span></span><button class="btn" id="add-user">＋ Tambah pengguna</button></div><div class="table-wrap"><table><thead><tr><th>Nama</th><th>Username</th><th>Role</th><th>Status</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.nama)}</td><td>${esc(x.username)}</td><td>${esc(x.role)}</td><td>${esc(x.status)}</td></tr>`).join('')}</tbody></table></div>`;
+        view.innerHTML=`<h1>Manajemen Pengguna</h1><div class="toolbar"><span></span><button class="btn" id="add-user">＋ Tambah pengguna</button></div><div class="table-wrap"><table><thead><tr><th>Nama</th><th>Username</th><th>Role</th><th>Status</th>${isSuperAdmin?'<th>Aksi</th>':''}</tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.nama)}</td><td>${esc(x.username)}</td><td>${esc(roleLabels[x.role]||x.role)}</td><td>${esc(x.status)}</td>${isSuperAdmin?`<td><button class="btn secondary" data-reset-pass="${esc(x.userId)}">Ganti Password</button></td>`:''}</tr>`).join('')}</tbody></table></div>`;
         $('#add-user').onclick=openUserForm;
+        if(isSuperAdmin){
+          view.querySelectorAll('[data-reset-pass]').forEach(btn=>btn.onclick=()=>{
+            writeStore('selected_pwd_user',btn.dataset.resetPass);
+            switchModule('profil');
+          });
+        }
       };
       drawUsers(Array.isArray(cached)?cached:[]);
       const rows=await api('users.list',{},{fresh:Array.isArray(cached)});
@@ -349,6 +363,61 @@ function showInvoice(doc){
 }
 function openForm(m,row,mod){const fields=m.fields.filter(f=>!(mod==='dokumen'&&f[0]==='FileUrl')).map(f=>{const [k,l,req,type,opts]=f;let el=type==='textarea'?`<textarea name="${k}" rows="3">${esc(row?.[k]||'')}</textarea>`:type==='select'?`<select name="${k}" ${req===true?'required':''}><option value="">Pilih…</option>${opts.map(o=>`<option value="${o}" ${row?.[k]===o?'selected':''}>${o}</option>`).join('')}</select>`:`<input name="${k}" type="${type||'text'}" value="${esc(row?.[k]||'')}" ${req===true?'required':''}>`;return `<label class="field">${l}${req===true?' *':''}${el}</label>`;}).join('');
  const back=document.createElement('div');back.className='modal-back';back.innerHTML=`<form class="modal" id="record-form"><div class="modal-head"><h2>${row?'Ubah':'Tambah'} ${m.title}</h2><button type="button" class="btn ghost" id="close">Tutup</button></div><div class="form-grid">${fields}</div><div class="toolbar"><span class="muted">* Wajib diisi</span><button class="btn">Simpan data</button></div></form>`;document.body.append(back);$('#close',back).onclick=()=>back.remove();$('#record-form',back).onsubmit=async e=>{e.preventDefault();const rec=Object.fromEntries(new FormData(e.currentTarget).entries());try{const res=await api('records.save',{module:mod,id:row?.[keyFor(mod)]||'',record:rec});writeStore('rec_'+mod,null);writeStore('dash',null);back.remove();if(mod==='izin'&&res.invoice?.dataUrl){toast('Perizinan tersimpan. Dokumen perizinan siap dilihat dan diunduh.');showInvoice(res.invoice);}else toast('Data berhasil disimpan');loadModule();}catch(err){toast(err.message);}};}
+async function renderProfile(view){
+  const u=state.user||{};
+  const isSuperAdmin=String(u.role||'').toUpperCase()==='SUPER_ADMIN';
+  const buildUserOptions=(users)=>{
+    const list=Array.isArray(users)&&users.length?users:[{userId:u.userId,nama:u.nama,username:u.username,role:u.role,status:'AKTIF'}];
+    const preselected=readStore('selected_pwd_user','')||u.userId;
+    if(preselected) writeStore('selected_pwd_user',null);
+    return list.map(x=>`<option value="${esc(x.userId)}" ${String(x.userId)===String(preselected)?'selected':''}>${esc(x.nama)} (@${esc(x.username)}) — ${esc(roleLabels[x.role]||x.role)}</option>`).join('');
+  };
+  const cachedUsers=readStore('users',[]);
+  view.innerHTML=`<h1>Profil &amp; Pengaturan Akun</h1><p class="sub">Informasi akun yang sedang digunakan dan pengaturan keamanan password.</p><div class="form-grid"><section class="card"><h2>Informasi Akun</h2><p><span>Nama Lengkap</span><b>${esc(u.nama||'-')}</b></p><p><span>Username</span><b>${esc(u.username||'-')}</b></p><p><span>Role / Jabatan</span><span class="pill">${esc(roleLabels[u.role]||u.role||'-')}</span></p><p><span>Status Akun</span><b>${esc(u.status||'AKTIF')}</b></p></section>${isSuperAdmin?`<section class="card"><h2>Ganti Password Akun</h2><p class="muted" style="border:0;padding:0 0 12px;display:block">Super Admin dapat mengganti password untuk semua role akun (Super Admin, Admin Keamanan, Petugas Patroli, dan Pimpinan).</p><form id="change-password-form" class="form-grid" style="grid-template-columns:1fr"><label class="field">Pilih Akun / Role Tujuan *<select name="targetUserId" id="pwd-target-user" required>${buildUserOptions(cachedUsers)}</select></label><label class="field">Password Lama Super Admin *<input name="oldPassword" type="password" autocomplete="current-password" placeholder="Masukkan password lama Anda untuk verifikasi" required></label><label class="field">Password Baru *<input name="newPassword" type="password" autocomplete="new-password" minlength="12" placeholder="Minimal 12 karakter" required></label><label class="field">Ulangi Password Baru *<input name="confirmPassword" type="password" autocomplete="new-password" minlength="12" placeholder="Ketik ulang password baru" required></label><div class="toolbar" style="margin:6px 0 0"><span class="muted" id="pwd-status">Minimal 12 karakter</span><button type="submit" class="btn" id="btn-save-password">Simpan Password</button></div></form></section>`:`<section class="card"><h2>Keamanan Password</h2><p class="muted" style="border:0;padding:0;display:block">Perubahan password untuk semua role dikelola secara terpusat oleh <b>Super Admin</b>. Hubungi Super Admin apabila Anda perlu mengganti password akun.</p></section>`}</div>`;
+  if(isSuperAdmin){
+    api('users.list',{},{}).then(rows=>{
+      if(state.module!=='profil')return;
+      writeStore('users',rows);
+      const sel=$('#pwd-target-user');
+      if(sel){
+        const cur=sel.value;
+        sel.innerHTML=buildUserOptions(rows);
+        if(cur)sel.value=cur;
+      }
+    }).catch(()=>{});
+    const form=$('#change-password-form');
+    if(form){
+      form.onsubmit=async e=>{
+        e.preventDefault();
+        const fd=new FormData(form);
+        const targetUserId=String(fd.get('targetUserId')||'').trim();
+        const oldPassword=String(fd.get('oldPassword')||'');
+        const newPassword=String(fd.get('newPassword')||'');
+        const confirmPassword=String(fd.get('confirmPassword')||'');
+        const statusEl=$('#pwd-status');
+        const btn=$('#btn-save-password');
+        if(newPassword.length<12){toast('Password baru minimal 12 karakter.');return;}
+        if(newPassword!==confirmPassword){toast('Ulangi password baru harus sama dengan password baru.');return;}
+        btn.disabled=true;
+        statusEl.textContent='Memverifikasi dan menyimpan password...';
+        try{
+          const res=await api('changePassword',{targetUserId,oldPassword,newPassword,confirmPassword});
+          form.reset();
+          const sel=$('#pwd-target-user');
+          if(sel && res?.targetUserId) sel.value=res.targetUserId;
+          statusEl.textContent='Password berhasil diperbarui.';
+          toast(`Password untuk akun @${res?.username||''} berhasil disimpan.`);
+        }catch(err){
+          statusEl.textContent=err.message;
+          toast(err.message);
+        }finally{
+          btn.disabled=false;
+        }
+      };
+    }
+  }
+}
+
 function openUserForm(){const back=document.createElement('div');back.className='modal-back';back.innerHTML=`<form class="modal" id="user-form"><div class="modal-head"><h2>Tambah pengguna</h2><button type="button" class="btn ghost" id="close-user">Tutup</button></div><div class="form-grid"><label class="field">Nama lengkap *<input name="nama" required></label><label class="field">Username *<input name="username" required></label><label class="field">Password awal *<input name="password" type="password" minlength="12" required></label><label class="field">Role *<select name="role" required><option value="">Pilih role</option><option>ADMIN_KEAMANAN</option><option>PETUGAS_PATROLI</option><option>PIMPINAN</option><option>SUPER_ADMIN</option></select></label></div><div class="toolbar"><span></span><button class="btn">Buat akun</button></div></form>`;document.body.append(back);$('#close-user',back).onclick=()=>back.remove();$('#user-form',back).onsubmit=async e=>{e.preventDefault();try{await api('users.create',Object.fromEntries(new FormData(e.currentTarget).entries()));writeStore('users',null);back.remove();toast('Akun dibuat');loadModule();}catch(err){toast(err.message);}};}
 
 function jakartaDateKey(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}
