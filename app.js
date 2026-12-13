@@ -153,7 +153,7 @@ function render(){
   $('#logout').onclick=async()=>{const tok=state.token;logoutLocal();if(tok)fetch('/api/proxy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'logout',token:tok})}).catch(()=>{});};
   $('#menu').onclick=()=>$('#sidebar').classList.toggle('open');
   loadModule();
-  setTimeout(prefetchData,120);
+  prefetchData();
 }
 
 function renderDashboardHtml(view,d){
@@ -170,7 +170,7 @@ function renderDashboardHtml(view,d){
   };
   const currentYearStats=stats.filter(x=>String(x.bulan||'').startsWith(String(currentYear)+'-'));
   const last12Stats=stats.slice(-12);
-  view.innerHTML=`<section class="welcome-banner"><div><span class="welcome-kicker">SISTEM MANAJEMEN KEAMANAN</span><h1>Selamat datang, ${esc(state.user?.nama||'Pengguna')}</h1><p>Pantau aktivitas keamanan dan kelola kegiatan pesantren dari satu tempat.</p></div><div class="welcome-mark">AL<br><small>UZLAH</small></div></section><div class="dashboard-section-title"><div><h2>Ringkasan Operasional</h2><p class="muted">Data terkini dari sistem keamanan.</p></div><span class="pill">${esc(roleLabels[state.user?.role]||state.user?.role)}</span></div><div class="grid">${[['Santri Aktif',d.totalSantri],['Perizinan Aktif',d.izinAktif],['Pelanggaran Bulan Ini',d.pelanggaranBulanIni],['Patroli Hari Ini',d.patroliHariIni]].map((x,i)=>`<div class="card metric-card metric-${i}"><div class="metric-label">${x[0]}</div><div class="metric">${x[1]}</div><span class="metric-foot">Data terintegrasi</span></div>`).join('')}</div><section class="card percentage-tabs-card"><div class="percentage-tabs" role="tablist" aria-label="Persentase keamanan"><button type="button" class="percentage-tab active" id="tab-izin" role="tab" aria-selected="true" aria-controls="percentage-tab-panel" data-percentage-tab="izin">Persentase Perizinan</button><button type="button" class="percentage-tab" id="tab-pelanggaran" role="tab" aria-selected="false" aria-controls="percentage-tab-panel" data-percentage-tab="pelanggaran">Persentase Pelanggaran</button></div><div id="percentage-tab-panel" class="percentage-tab-panel" role="tabpanel"><div class="percentage-panel-heading"><div class="metric-label" id="percentage-panel-title">Persentase Perizinan</div><div class="metric percentage-panel-value" id="percentage-panel-value">0%</div><span class="metric-foot">Rasio terhadap jumlah santri aktif pada periode terpilih</span></div><div class="dashboard-filter-row"><label class="dashboard-filter">Bulan<select id="percentage-month">${monthOptions}</select></label><label class="dashboard-filter">Tahun<select id="percentage-year">${yearOptions}</select></label></div></div></section><div class="stats-chart-grid">${chart('Statistik Perizinan','izinPersen','izin',currentYearStats,true)}${chart('Statistik Pelanggaran','pelanggaranPersen','pelanggaran',last12Stats,false)}</div>`;
+  view.innerHTML=`<section class="welcome-banner"><div><span class="welcome-kicker">SISTEM MANAJEMEN KEAMANAN</span><h1>Selamat datang, ${esc(state.user?.nama||'Pengguna')}</h1><p>Pantau aktivitas keamanan dan kelola kegiatan pesantren dari satu tempat.</p></div><div class="welcome-mark">AL<br><small>UZLAH</small></div></section><div class="dashboard-section-title"><div><h2>Ringkasan Operasional</h2><p class="muted">Data terkini dari sistem keamanan.</p></div><span class="pill">${esc(roleLabels[state.user?.role]||state.user?.role)}</span></div><div class="grid">${[['Santri Aktif',d.totalSantri],['Perizinan Aktif',d.izinAktif],['Pelanggaran Bulan Ini',d.pelanggaranBulanIni],['Patroli Hari Ini',d.patroliHariIni]].map((x,i)=>`<div class="card metric-card metric-${i}"><div class="metric-label">${x[0]}</div><div class="metric">${x[1]}</div><span class="metric-foot">Data terintegrasi</span></div>`).join('')}</div><section class="card percentage-tabs-card"><div class="percentage-tabs" role="tablist" aria-label="Persentase keamanan"><button type="button" class="percentage-tab active" id="tab-izin" role="tab" aria-selected="true" aria-controls="percentage-tab-panel" data-percentage-tab="izin">Persentase Perizinan</button><button type="button" class="percentage-tab" id="tab-pelanggaran" role="tab" aria-selected="false" aria-controls="percentage-tab-panel" data-percentage-tab="pelanggaran">Persentase Pelanggaran</button></div><div id="percentage-tab-panel" class="percentage-tab-panel" role="tabpanel"><div class="percentage-panel-heading"><div class="metric-label" id="percentage-panel-title">Persentase Perizinan</div><div class="metric percentage-panel-value" id="percentage-panel-value">0%</div><span class="metric-foot">Rasio terhadap jumlah santri aktif pada periode terpilih</span></div><div class="dashboard-filter-row"><label class="dashboard-filter">Bulan<select id="percentage-month">${monthOptions}</select></label><label class="dashboard-filter">Tahun<input id="percentage-year" type="number" inputmode="numeric" min="1" max="9999" step="1" value="${currentYear}" placeholder="Contoh: 2027" aria-label="Ketik tahun perizinan atau pelanggaran"></label></div></div></section><div class="stats-chart-grid">${chart('Statistik Perizinan','izinPersen','izin',currentYearStats,true)}${chart('Statistik Pelanggaran','pelanggaranPersen','pelanggaran',last12Stats,false)}</div>`;
   const percentagePeriods={
     izin:{month:currentMonth,year:String(currentYear)},
     pelanggaran:{month:currentMonth,year:String(currentYear)}
@@ -181,7 +181,7 @@ function renderDashboardHtml(view,d){
     const period=percentagePeriods[activePercentageTab];
     const monthSelect=$('#percentage-month'),yearSelect=$('#percentage-year');
     if(monthSelect)monthSelect.value=period.month;
-    if(yearSelect)yearSelect.value=period.year;
+    if(yearSelect && yearSelect.value!==period.year)yearSelect.value=period.year;
     const row=stats.find(x=>String(x.bulan||'')===`${period.year}-${period.month}`);
     const value=Number(row?.[config.key]||0);
     $('#percentage-panel-title').textContent=config.title;
@@ -195,7 +195,14 @@ function renderDashboardHtml(view,d){
     activePercentageTab=btn.dataset.percentageTab;updatePercentagePanel();
   }));
   $('#percentage-month')?.addEventListener('change',e=>{percentagePeriods[activePercentageTab].month=e.target.value;updatePercentagePanel();});
-  $('#percentage-year')?.addEventListener('change',e=>{percentagePeriods[activePercentageTab].year=e.target.value;updatePercentagePanel();});
+  $('#percentage-year')?.addEventListener('change',e=>{
+    const raw=String(e.target.value||'').trim();
+    const year=Number(raw);
+    if(/^\d{1,4}$/.test(raw)&&Number.isInteger(year)&&year>=1&&year<=9999){
+      percentagePeriods[activePercentageTab].year=String(year);
+    }
+    updatePercentagePanel();
+  });
   updatePercentagePanel();
   $('#izin-chart-year')?.addEventListener('change',e=>{
     const selected=stats.filter(x=>String(x.bulan||'').startsWith(e.target.value+'-'));
@@ -242,12 +249,12 @@ async function loadModule(){
   const view=$('#view');if(!view)return;
   const mod=state.module;
   try{
-    if(mod==='patroli'){view.innerHTML='<div class="card loading-card"><span class="loading-dot"></span> Memuat data patroli…</div>';await renderPatrol(view);return;}
-    if(mod==='pemberitahuan'){view.innerHTML='<div class="card loading-card"><span class="loading-dot"></span> Memuat pemberitahuan…</div>';await renderAnnouncements(view);return;}
-    if(mod==='dokumen'){view.innerHTML='<div class="card loading-card"><span class="loading-dot"></span> Memuat dokumen…</div>';await renderDocuments(view);return;}
+    if(mod==='patroli'){await renderPatrol(view);return;}
+    if(mod==='pemberitahuan'){await renderAnnouncements(view);return;}
+    if(mod==='dokumen'){await renderDocuments(view);return;}
     if(mod==='dashboard'){
       const cached=readStore('dash',null);
-      if(cached) renderDashboardHtml(view,cached); else view.innerHTML='<div class="card loading-card"><span class="loading-dot"></span> Menyiapkan dashboard…</div>';
+      renderDashboardHtml(view,cached||{totalSantri:0,izinAktif:0,pelanggaranBulanIni:0,patroliHariIni:0,monthlyStats:[]});
       const d=await api('dashboard.summary',{},{fresh:!!cached});
       if(state.module!==mod)return;
       writeStore('dash',d);
@@ -256,12 +263,11 @@ async function loadModule(){
     }
     if(mod==='users'){
       const cached=readStore('users',null);
-      if(!Array.isArray(cached)) view.innerHTML='<div class="card loading-card"><span class="loading-dot"></span> Memuat pengguna…</div>';
       const drawUsers=(rows)=>{
         view.innerHTML=`<h1>Manajemen Pengguna</h1><div class="toolbar"><span></span><button class="btn" id="add-user">＋ Tambah pengguna</button></div><div class="table-wrap"><table><thead><tr><th>Nama</th><th>Username</th><th>Role</th><th>Status</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.nama)}</td><td>${esc(x.username)}</td><td>${esc(x.role)}</td><td>${esc(x.status)}</td></tr>`).join('')}</tbody></table></div>`;
         $('#add-user').onclick=openUserForm;
       };
-      if(Array.isArray(cached)) drawUsers(cached);
+      drawUsers(Array.isArray(cached)?cached:[]);
       const rows=await api('users.list',{},{fresh:Array.isArray(cached)});
       if(state.module!==mod)return;
       writeStore('users',rows);
@@ -272,7 +278,7 @@ async function loadModule(){
     const m=modules[mod];
     const cacheKey='rec_'+mod;
     const cached=readStore(cacheKey,null);
-    if(cached && Array.isArray(cached.items)) renderRecordsHtml(view,m,mod,cached); else view.innerHTML='<div class="card loading-card"><span class="loading-dot"></span> Memuat data…</div>';
+    renderRecordsHtml(view,m,mod,(cached && Array.isArray(cached.items))?cached:{items:[]});
     const requests=[api('records.list',{module:mod,page:1,limit:100},{fresh:!!cached})];if(mod==='santri'&&!readStore('rec_pelanggaran',null))requests.push(api('records.list',{module:'pelanggaran',page:1,limit:100}));const results=await Promise.all(requests);const d=results[0];if(results[1])writeStore('rec_pelanggaran',results[1]);
     if(state.module!==mod)return;
     writeStore(cacheKey,d);
@@ -578,7 +584,7 @@ async function renderAnnouncements(view){
   draw(rows);
  };
  const cached=readStore('pemberitahuan',null);
- if(Array.isArray(cached)) draw(cached);
+ draw(Array.isArray(cached)?cached:[]);
  await load(!!cached);
 }
 function openAnnouncementForm(row,reload){
@@ -592,7 +598,7 @@ async function renderEvaluasi(view){
     if(admin)$('#add-evaluasi').onclick=openEvaluationForm;
   };
   const cached=readStore('evaluasi',null);
-  if(Array.isArray(cached)) draw(cached);
+  draw(Array.isArray(cached)?cached:[]);
   const rows=await api('evaluasi.list',{},{fresh:Array.isArray(cached)});
   if(state.module!=='evaluasi')return;
   writeStore('evaluasi',rows);
@@ -612,7 +618,7 @@ async function renderDocuments(view){
     document.querySelectorAll('.edit-doc').forEach(b=>b.onclick=()=>openDocumentEditor(rows.find(x=>x.DokumenID===b.dataset.id)));
   };
   const cached=readStore('rec_dokumen',null);
-  if(cached && Array.isArray(cached.items)) draw(cached.items);
+  draw((cached && Array.isArray(cached.items))?cached.items:[]);
   const res=await api('records.list',{module:'dokumen',page:1,limit:100},{fresh:!!cached});
   if(state.module!=='dokumen')return;
   writeStore('rec_dokumen',res);
