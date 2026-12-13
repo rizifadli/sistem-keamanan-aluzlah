@@ -10,7 +10,11 @@ function login_(p){
   append_('Sessions',{SessionID:id_('SES'),UserID:user.UserID,TokenHash:hash_(token),ExpiresAt:iso_(expires),CreatedAt:iso_(),Revoked:'FALSE'});
   updateById_('Users','UserID',user.UserID,{LastLogin:iso_()});
   audit_(user,'LOGIN','Auth',user.UserID,'Login berhasil');
-  return {token,user:publicUser_(user),expiresAt:iso_(expires)};
+  let dash=null;
+  try{
+    if(hasPermission_(user,'dashboard.read')) dash=dashboard_(user);
+  }catch(e){}
+  return {token,user:publicUser_(user),expiresAt:iso_(expires),dashboard:dash};
 }
 function requireUser_(token){
   if(!token)throw new Error('Sesi tidak ditemukan. Silakan login.');
